@@ -182,13 +182,12 @@ jobs:
 
       - name: Fail on open Sonar issues
         if: github.actor != 'dependabot[bot]'
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
-          PULL_REQUEST: ${{ github.event.pull_request.number }}
-          BRANCH: ${{ github.ref_name }}
-        shell: pwsh
-        run: ./scripts/gate/Assert-SonarAnalysis.ps1 -ProjectKey $env:SONAR_PROJECT_KEY -PullRequest $env:PULL_REQUEST -Branch $env:BRANCH
+        uses: crgolden/Gates/actions/sonar-analysis@main
+        with:
+          project-key: ${{ vars.SONAR_PROJECT_KEY }}
+          token: ${{ secrets.SONAR_TOKEN }}
+          pull-request: ${{ github.event.pull_request.number }}
+          branch: ${{ github.ref_name }}
 
       - name: Build (production)
         run: npm run build
