@@ -1,7 +1,7 @@
 param([Parameter(Mandatory)][string]$ReportPath)
 
 function Stop-Plant([string]$Reason) {
-    Write-Host $Reason
+    Write-Output $Reason
     exit 1
 }
 
