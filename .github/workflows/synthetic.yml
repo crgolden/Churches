@@ -16,6 +16,7 @@ on:
 concurrency:
   group: synthetic-walker
   cancel-in-progress: false
+  queue: max
 
 jobs:
   walk:
@@ -24,38 +25,22 @@ jobs:
       contents: read
 
     steps:
-      - uses: actions/checkout@v6
+      - name: Download the walker built with the deployed app
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if ! gh release download walker --pattern walker.tar.gz; then
+            echo "::error::No walker build could be downloaded from the walker release, so nothing was walked. The deploy workflow publishes it."
+            exit 1
+          fi
+          tar -xzf walker.tar.gz
+          gh release view walker --json body --jq .body >> "$GITHUB_STEP_SUMMARY"
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          registry-url: https://npm.pkg.github.com
-
-      - name: Cache npm packages
-        uses: actions/cache@v5
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-npm-${{ hashFiles('package-lock.json') }}
-          restore-keys: ${{ runner.os }}-npm-
-
-      - name: Install npm dependencies
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
-        run: npm ci --ignore-scripts
-
-      - name: Get Playwright version
-        id: playwright-version
-        run: |
-          VERSION=$(node -e "console.log(require('./package-lock.json').packages['node_modules/@playwright/test'].version)")
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-
-      - name: Restore Playwright browsers cache
-        id: cache-playwright
-        uses: actions/cache/restore@v5
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ steps.playwright-version.outputs.version }}
 
       - name: Install Playwright browsers
         run: npm run playwright:install

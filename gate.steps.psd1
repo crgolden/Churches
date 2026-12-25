@@ -12,6 +12,7 @@
     Steps    = @(
         @{ Name = 'Decide whether this push ships'; Delivery = $true }
         @{ Name = 'Install npm dependencies'; NodeInstall = @('tsc', 'vitest'); Inputs = @('*'); Always = $true }
+        @{ Name = 'Package the walker'; Delivery = $true }
         @{
             Name   = 'Lint'
             Tier   = 'Fast'
@@ -125,5 +126,6 @@
         @{ Name = 'Prune devDependencies'; Delivery = $true }
         @{ Name = 'Assemble deployment package'; Delivery = $true }
         @{ Name = 'Verify App Service Node runtime matches the build'; Delivery = $true }
+        @{ Name = 'Publish the walker build'; Delivery = $true }
     )
 }

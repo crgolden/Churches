@@ -158,6 +158,11 @@ input) and is **never a merge gate**: it exists to catch regressions in producti
 real traffic into observability. It lives in its own `synthetic` Playwright project, which `npm run e2e` never
 selects, so the gate and CI leave it out by structure; it carries no skip.
 
+**A walk installs, builds and audits nothing.** The deploy workflow packages the walker and its installed packages
+before any test runs, and `publish-walker` puts that package (`walker.tar.gz`) on the `walker` release once the deploy
+has succeeded. The scheduled run downloads it, so the walker always comes from the commit that is running and a
+package feed or advisory cannot fail a walk. A walker fix reaches the schedule when it deploys.
+
 There is no separate post-deploy smoke test: `/health`, bootstrap, CSRF and the unauthenticated session
 are covered by the E2E tier against mocks, and the walker exercises the same paths against production.
 
@@ -226,9 +231,9 @@ The GitHub Actions workflow (`.github/workflows/main_crgolden-churches.yml`) run
    deprecated `sonarcloud-github-action`, whose pinned scanner bundles a JRE that SonarCloud rejects;
    it needs no JDK or scanner setup step of its own.
 6. On `main` only: `npm run build` (production configuration) → `npm prune --omit=dev` → deploy to the App
-   Service app
+   Service app → publish the walker for the scheduled walk
 
-There is no post-deploy step. The scheduled synthetic walker (`synthetic.yml`) is what exercises the
+Nothing tests the app after a deploy. The scheduled synthetic walker (`synthetic.yml`) is what exercises the
 deployed app; see [Synthetic walker](#synthetic-walker).
 
 ---

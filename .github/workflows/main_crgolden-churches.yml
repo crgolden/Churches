@@ -58,6 +58,18 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
         run: npm ci --ignore-scripts
 
+      - name: Package the walker
+        if: github.event_name == 'push'
+        run: tar -czf walker.tar.gz .nvmrc package.json tsconfig*.json playwright.config.ts e2e src node_modules
+
+      - name: Upload the walker for its publish job
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v7
+        with:
+          name: walker
+          path: walker.tar.gz
+          if-no-files-found: error
+
       - name: Lint
         run: npm run lint
 
@@ -256,3 +268,31 @@ jobs:
           slot-name: 'Production'
           package: publish/
           startup-command: 'node --import ./instrumentation.mjs dist/churches.client/server/server.mjs'
+
+  publish-walker:
+    name: Publish the walker for the deployed app
+    runs-on: ubuntu-latest
+    needs: deploy
+    concurrency:
+      group: synthetic-walker
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download the walker from build job
+        uses: actions/download-artifact@v7
+        with:
+          name: walker
+
+      - name: Publish the walker build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if ! gh release view walker --json tagName; then
+            gh release create walker --target "$GITHUB_SHA" --prerelease --title 'Synthetic walker' --notes "Built from $GITHUB_SHA"
+          fi
+          gh release upload walker walker.tar.gz --clobber
+          gh release edit walker --notes "Built from $GITHUB_SHA"
