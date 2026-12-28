@@ -5,13 +5,13 @@ import { newCount, newHttpsAddress, newText } from '@crgolden/modules/testing';
 import {
   SITEMAP_CHUNK_CONTENT_TYPE,
   SITEMAP_INDEX_CONTENT_TYPE,
-  SitemapFileNames,
+  SITEMAP_FILE_NAMES,
   sitemapChunkFileName,
   sitemapChunkHandler,
   sitemapIndexHandler,
 } from './sitemap';
-import { BffSettingKeys, InvalidSettingError } from './settings';
-import { CONTENT_TYPE_HEADER, HopByHopHeaders } from './http-headers';
+import { BFF_SETTING_KEYS, InvalidSettingError } from './settings';
+import { CONTENT_TYPE_HEADER, HOP_BY_HOP_HEADERS } from './http-headers';
 
 function makeReq(params: Record<string, string> = {}): Request {
   return { params } as unknown as Request;
@@ -65,27 +65,27 @@ describe('sitemapIndexHandler', () => {
   const savedEnv: Record<string, string | undefined> = {};
 
   beforeEach(() => {
-    savedEnv[BffSettingKeys.SitemapBlobBaseUrl] = process.env[BffSettingKeys.SitemapBlobBaseUrl];
-    process.env[BffSettingKeys.SitemapBlobBaseUrl] = newBlobBaseUrl();
+    savedEnv[BFF_SETTING_KEYS.SitemapBlobBaseUrl] = process.env[BFF_SETTING_KEYS.SitemapBlobBaseUrl];
+    process.env[BFF_SETTING_KEYS.SitemapBlobBaseUrl] = newBlobBaseUrl();
     vi.clearAllMocks();
   });
 
   afterEach(() => {
-    if (savedEnv[BffSettingKeys.SitemapBlobBaseUrl] === undefined) {
-      delete process.env[BffSettingKeys.SitemapBlobBaseUrl];
+    if (savedEnv[BFF_SETTING_KEYS.SitemapBlobBaseUrl] === undefined) {
+      delete process.env[BFF_SETTING_KEYS.SitemapBlobBaseUrl];
     } else {
-      process.env[BffSettingKeys.SitemapBlobBaseUrl] = savedEnv[BffSettingKeys.SitemapBlobBaseUrl];
+      process.env[BFF_SETTING_KEYS.SitemapBlobBaseUrl] = savedEnv[BFF_SETTING_KEYS.SitemapBlobBaseUrl];
     }
 
     vi.unstubAllGlobals();
   });
 
   it('throws rather than answering when SitemapBlobBaseUrl is not configured', async () => {
-    delete process.env[BffSettingKeys.SitemapBlobBaseUrl];
+    delete process.env[BFF_SETTING_KEYS.SitemapBlobBaseUrl];
     const { res } = makeRes();
 
     await expect(sitemapIndexHandler(makeReq(), res)).rejects.toThrow(
-      new InvalidSettingError(BffSettingKeys.SitemapBlobBaseUrl),
+      new InvalidSettingError(BFF_SETTING_KEYS.SitemapBlobBaseUrl),
     );
   });
 
@@ -124,16 +124,16 @@ describe('sitemapChunkHandler', () => {
   const savedEnv: Record<string, string | undefined> = {};
 
   beforeEach(() => {
-    savedEnv[BffSettingKeys.SitemapBlobBaseUrl] = process.env[BffSettingKeys.SitemapBlobBaseUrl];
-    process.env[BffSettingKeys.SitemapBlobBaseUrl] = newBlobBaseUrl();
+    savedEnv[BFF_SETTING_KEYS.SitemapBlobBaseUrl] = process.env[BFF_SETTING_KEYS.SitemapBlobBaseUrl];
+    process.env[BFF_SETTING_KEYS.SitemapBlobBaseUrl] = newBlobBaseUrl();
     vi.clearAllMocks();
   });
 
   afterEach(() => {
-    if (savedEnv[BffSettingKeys.SitemapBlobBaseUrl] === undefined) {
-      delete process.env[BffSettingKeys.SitemapBlobBaseUrl];
+    if (savedEnv[BFF_SETTING_KEYS.SitemapBlobBaseUrl] === undefined) {
+      delete process.env[BFF_SETTING_KEYS.SitemapBlobBaseUrl];
     } else {
-      process.env[BffSettingKeys.SitemapBlobBaseUrl] = savedEnv[BffSettingKeys.SitemapBlobBaseUrl];
+      process.env[BFF_SETTING_KEYS.SitemapBlobBaseUrl] = savedEnv[BFF_SETTING_KEYS.SitemapBlobBaseUrl];
     }
 
     vi.unstubAllGlobals();
@@ -147,7 +147,7 @@ describe('sitemapChunkHandler', () => {
 
     expect(status()).toBe(HttpStatusCode.Ok);
     expect(headers[CONTENT_TYPE_HEADER.toLowerCase()]).toBe(SITEMAP_CHUNK_CONTENT_TYPE);
-    expect(headers[HopByHopHeaders.contentEncoding]).toBeUndefined();
+    expect(headers[HOP_BY_HOP_HEADERS.contentEncoding]).toBeUndefined();
     const bytes = body();
     expect(bytes[0]).toBe(0x1f);
     expect(bytes[1]).toBe(0x8b);
@@ -157,7 +157,7 @@ describe('sitemapChunkHandler', () => {
   it.each([
     [`../../${newText()}`],
     [`${sitemapChunkFileName(newCount())}${newText()}`],
-    [`${SitemapFileNames.chunkPrefix}${newText()}${SitemapFileNames.chunkSuffix}`],
+    [`${SITEMAP_FILE_NAMES.chunkPrefix}${newText()}${SITEMAP_FILE_NAMES.chunkSuffix}`],
     [`${sitemapChunkFileName(newCount())}/../${newText()}`],
   ])('rejects a whitelist-violating filename (%s) with 404 and never calls fetch', async (file) => {
     vi.stubGlobal('fetch', vi.fn());

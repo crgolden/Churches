@@ -1,14 +1,14 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { newDisplayName, newId, newMemberOf, newText } from '@crgolden/modules/testing';
 import { ContributeComponent } from './contribute.component';
-import { ContributeErrors } from './contribute-errors';
-import { CORRECTABLE_FIELDS, CorrectableFieldKeys } from '../../shared/correctable-fields';
-import { DirectoryApi } from '../../shared/directory-api';
+import { CONTRIBUTE_ERRORS } from './contribute-errors';
+import { CORRECTABLE_FIELDS, CORRECTABLE_FIELD_KEYS } from '../../shared/correctable-fields';
+import { DIRECTORY_API } from '../../shared/directory-api';
 import { US_STATES, WORSHIP_STYLES } from '../../shared/models';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { HttpStatusCode, provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { HttpMethods } from '../../bff/http-headers';
+import { HTTP_METHODS } from '../../bff/http-headers';
 
 describe('ContributeComponent', () => {
   let component: ContributeComponent;
@@ -56,7 +56,7 @@ describe('ContributeComponent', () => {
   it('starts on the church name, so a reader correcting it chooses nothing first', () => {
     const fieldSelect = fixture.nativeElement.querySelector('#field-select') as HTMLSelectElement;
 
-    expect(fieldSelect.value).toBe(CorrectableFieldKeys.canonicalName);
+    expect(fieldSelect.value).toBe(CORRECTABLE_FIELD_KEYS.canonicalName);
   });
 
   it('offers the fields the IRS import gets wrong, not just the text ones', () => {
@@ -64,9 +64,9 @@ describe('ContributeComponent', () => {
       fixture.nativeElement.querySelectorAll('#field-select option') as NodeListOf<HTMLOptionElement>,
     ).map(option => option.value);
 
-    expect(offered).toContain(CorrectableFieldKeys.worshipStyle);
-    expect(offered).toContain(CorrectableFieldKeys.denominationId);
-    expect(offered).toContain(CorrectableFieldKeys.wheelchairAccessible);
+    expect(offered).toContain(CORRECTABLE_FIELD_KEYS.worshipStyle);
+    expect(offered).toContain(CORRECTABLE_FIELD_KEYS.denominationId);
+    expect(offered).toContain(CORRECTABLE_FIELD_KEYS.wheelchairAccessible);
   });
 
   it('names each field for a reader rather than showing the property name', () => {
@@ -79,7 +79,7 @@ describe('ContributeComponent', () => {
   });
 
   it('offers worship styles as a list rather than asking for a number', () => {
-    component.onFieldChange(CorrectableFieldKeys.worshipStyle);
+    component.onFieldChange(CORRECTABLE_FIELD_KEYS.worshipStyle);
     fixture.detectChanges();
 
     const control = fixture.nativeElement.querySelector('#new-value') as HTMLSelectElement;
@@ -92,7 +92,7 @@ describe('ContributeComponent', () => {
   it('shows the style the directory holds, by name', () => {
     const style = newMemberOf(WORSHIP_STYLES);
     component.church.set({ ...mockChurch, worshipStyle: style.value } as never);
-    component.onFieldChange(CorrectableFieldKeys.worshipStyle);
+    component.onFieldChange(CORRECTABLE_FIELD_KEYS.worshipStyle);
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('#current-value').textContent).toContain(style.label);
@@ -101,9 +101,9 @@ describe('ContributeComponent', () => {
   it('clears a value carried over from the previous field', () => {
     component.newValue.set(newText());
 
-    component.onFieldChange(CorrectableFieldKeys.wheelchairAccessible);
+    component.onFieldChange(CORRECTABLE_FIELD_KEYS.wheelchairAccessible);
 
-    expect(component.newValue()).toBe('');
+    expect(component.newValue()).toBeNull();
   });
 
   it('submit does nothing when there is no church', () => {
@@ -116,7 +116,7 @@ describe('ContributeComponent', () => {
 
   it('submit does nothing when newValue is empty', () => {
     component.church.set(mockChurch as never);
-    component.newValue.set('');
+    component.newValue.set(null);
     component.submit();
     controller.expectNone(() => true);
     expect(component.submitted()).toBe(false);
@@ -125,20 +125,20 @@ describe('ContributeComponent', () => {
 
   it('submit sets error when value is unchanged', () => {
     component.church.set(mockChurch as never);
-    component.field.set(CorrectableFieldKeys.canonicalName);
+    component.field.set(CORRECTABLE_FIELD_KEYS.canonicalName);
     component.newValue.set(mockChurch.canonicalName);
     component.submit();
-    expect(component.error()).toBe(ContributeErrors.alreadyHasValue);
+    expect(component.error()).toBe(CONTRIBUTE_ERRORS.alreadyHasValue);
     controller.expectNone(() => true);
   });
 
   it('submit posts correction and sets submitted on success', () => {
     component.church.set(mockChurch as never);
-    component.field.set(CorrectableFieldKeys.canonicalName);
+    component.field.set(CORRECTABLE_FIELD_KEYS.canonicalName);
     component.newValue.set(newDisplayName());
     component.submit();
-    const req = controller.expectOne(DirectoryApi.corrections);
-    expect(req.request.method).toBe(HttpMethods.post);
+    const req = controller.expectOne(DIRECTORY_API.corrections);
+    expect(req.request.method).toBe(HTTP_METHODS.post);
     req.flush({ id: newId() });
     expect(component.submitted()).toBe(true);
     expect(component.submitting()).toBe(false);
@@ -146,24 +146,24 @@ describe('ContributeComponent', () => {
 
   it('submit sets error message on API failure', () => {
     component.church.set(mockChurch as never);
-    component.field.set(CorrectableFieldKeys.street);
+    component.field.set(CORRECTABLE_FIELD_KEYS.street);
     component.newValue.set(newDisplayName());
     component.submit();
     controller
-      .expectOne(DirectoryApi.corrections)
-      .flush('', { status: HttpStatusCode.InternalServerError, statusText: newText() });
-    expect(component.error()).toBe(ContributeErrors.submitFailed);
+      .expectOne(DIRECTORY_API.corrections)
+      .flush(null, { status: HttpStatusCode.InternalServerError, statusText: newText() });
+    expect(component.error()).toBe(CONTRIBUTE_ERRORS.submitFailed);
     expect(component.submitting()).toBe(false);
   });
 
   it('submit correctly passes null oldValue for field with null existing value', () => {
     const churchWithNullField = { ...mockChurch, phoneNumber: null };
     component.church.set(churchWithNullField as never);
-    component.field.set(CorrectableFieldKeys.phoneNumber);
+    component.field.set(CORRECTABLE_FIELD_KEYS.phoneNumber);
     component.newValue.set(newText());
     component.submit();
-    const req = controller.expectOne(DirectoryApi.corrections);
-    expect(req.request.body).toMatchObject({ oldValue: null, field: CorrectableFieldKeys.phoneNumber });
+    const req = controller.expectOne(DIRECTORY_API.corrections);
+    expect(req.request.body).toMatchObject({ oldValue: null, field: CORRECTABLE_FIELD_KEYS.phoneNumber });
     req.flush({ id: newId() });
   });
 });

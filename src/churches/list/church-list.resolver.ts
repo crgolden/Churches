@@ -3,10 +3,12 @@ import { ActivatedRouteSnapshot, ResolveFn } from '@angular/router';
 import { catchError, Observable, of } from 'rxjs';
 import { ChurchApiService } from '../../shared/church.service';
 import { SearchPagedResult, SearchParams } from '../../shared/models';
-import { DEFAULT_PAGE_SIZE, SearchParamNames } from '../../shared/directory-api';
+import { DEFAULT_PAGE_SIZE, FIRST_PAGE, SEARCH_PARAM_NAMES } from '../../shared/directory-api';
+
+const TRUE_PARAMETER_VALUE = 'true';
 
 function omitBlank(value: string | undefined): string | undefined {
-  return value === undefined || value.length === 0 ? undefined : value;
+  return value?.trim() ? value : undefined;
 }
 
 function numberOrUndefined(value: string | undefined): number | undefined {
@@ -14,22 +16,22 @@ function numberOrUndefined(value: string | undefined): number | undefined {
 }
 
 export function searchParamsFrom(params: Record<string, string | undefined>): SearchParams {
-  const wheelchairAccessible = params[SearchParamNames.wheelchairAccessible];
+  const wheelchairAccessible = params[SEARCH_PARAM_NAMES.wheelchairAccessible];
   return {
-    q: params[SearchParamNames.q],
-    state: params[SearchParamNames.state],
-    lat: numberOrUndefined(params[SearchParamNames.lat]),
-    lng: numberOrUndefined(params[SearchParamNames.lng]),
-    radiusMiles: numberOrUndefined(params[SearchParamNames.radiusMiles]),
-    denominationId: omitBlank(params[SearchParamNames.denominationId]),
-    worshipStyle: numberOrUndefined(params[SearchParamNames.worshipStyle]),
-    wheelchairAccessible: wheelchairAccessible != null ? wheelchairAccessible === 'true' : undefined,
-    dayOfWeek: numberOrUndefined(params[SearchParamNames.dayOfWeek]),
-    startTimeAfter: omitBlank(params[SearchParamNames.startTimeAfter]),
-    startTimeBefore: omitBlank(params[SearchParamNames.startTimeBefore]),
-    sort: omitBlank(params[SearchParamNames.sort]),
-    page: +(params[SearchParamNames.page] ?? 1),
-    pageSize: +(params[SearchParamNames.pageSize] ?? DEFAULT_PAGE_SIZE),
+    q: params[SEARCH_PARAM_NAMES.q],
+    state: params[SEARCH_PARAM_NAMES.state],
+    lat: numberOrUndefined(params[SEARCH_PARAM_NAMES.lat]),
+    lng: numberOrUndefined(params[SEARCH_PARAM_NAMES.lng]),
+    radiusMiles: numberOrUndefined(params[SEARCH_PARAM_NAMES.radiusMiles]),
+    denominationId: omitBlank(params[SEARCH_PARAM_NAMES.denominationId]),
+    worshipStyle: numberOrUndefined(params[SEARCH_PARAM_NAMES.worshipStyle]),
+    wheelchairAccessible: wheelchairAccessible != null ? wheelchairAccessible === TRUE_PARAMETER_VALUE : undefined,
+    dayOfWeek: numberOrUndefined(params[SEARCH_PARAM_NAMES.dayOfWeek]),
+    startTimeAfter: omitBlank(params[SEARCH_PARAM_NAMES.startTimeAfter]),
+    startTimeBefore: omitBlank(params[SEARCH_PARAM_NAMES.startTimeBefore]),
+    sort: omitBlank(params[SEARCH_PARAM_NAMES.sort]),
+    page: +(params[SEARCH_PARAM_NAMES.page] ?? FIRST_PAGE),
+    pageSize: +(params[SEARCH_PARAM_NAMES.pageSize] ?? DEFAULT_PAGE_SIZE),
   };
 }
 
@@ -37,5 +39,5 @@ export const churchListResolver: ResolveFn<SearchPagedResult | null> = (
   route: ActivatedRouteSnapshot,
 ): Observable<SearchPagedResult | null> =>
   inject(ChurchApiService)
-    .search(searchParamsFrom(route.queryParams as Record<string, string | undefined>))
+    .search(searchParamsFrom(route.queryParams))
     .pipe(catchError(() => of(null)));

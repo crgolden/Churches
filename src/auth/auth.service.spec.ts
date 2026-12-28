@@ -4,7 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { AuthService } from './auth.service';
 import type { Claim } from './claim';
 import { FETCHES_SESSION_ON_STARTUP } from './session-fetch';
-import { BFF_USER_RELATIVE_PATH, BffPaths, ClaimTypes, MODERATOR_CLAIM_VALUE, SID_QUERY_PARAMETER } from '../shared/bff-contract';
+import { BFF_USER_RELATIVE_PATH, BFF_PATHS, CLAIM_TYPES, MODERATOR_CLAIM_VALUE, SID_QUERY_PARAMETER } from '../shared/bff-contract';
 
 const ALICE = crypto.randomUUID();
 const BOB = crypto.randomUUID();
@@ -36,7 +36,7 @@ describe('AuthService', () => {
   });
 
   it('initialize fetches bff/user and updates signals', () => {
-    const claims: Claim[] = [{ type: ClaimTypes.name, value: ALICE }];
+    const claims: Claim[] = [{ type: CLAIM_TYPES.name, value: ALICE }];
     service.initialize().subscribe();
     controller.expectOne(BFF_USER_RELATIVE_PATH).flush(claims);
     expect(service.isAuthenticated()).toBe(true);
@@ -49,22 +49,22 @@ describe('AuthService', () => {
   });
 
   it('hasModerationScope returns true when claim present', () => {
-    const claims: Claim[] = [{ type: ClaimTypes.moderator, value: MODERATOR_CLAIM_VALUE }];
+    const claims: Claim[] = [{ type: CLAIM_TYPES.moderator, value: MODERATOR_CLAIM_VALUE }];
     service.initialize().subscribe();
     controller.expectOne(BFF_USER_RELATIVE_PATH).flush(claims);
     expect(service.hasModerationScope()).toBe(true);
   });
 
   it('hasModerationScope returns false when claim absent', () => {
-    const claims: Claim[] = [{ type: ClaimTypes.name, value: BOB }];
+    const claims: Claim[] = [{ type: CLAIM_TYPES.name, value: BOB }];
     service.initialize().subscribe();
     controller.expectOne(BFF_USER_RELATIVE_PATH).flush(claims);
     expect(service.hasModerationScope()).toBe(false);
   });
 
   it('logoutUrl returns the bff:logout_url claim value when authenticated', () => {
-    const logoutUrl = `${BffPaths.logout}?${SID_QUERY_PARAMETER}=${crypto.randomUUID()}`;
-    const claims: Claim[] = [{ type: ClaimTypes.logoutUrl, value: logoutUrl }];
+    const logoutUrl = `${BFF_PATHS.logout}?${SID_QUERY_PARAMETER}=${crypto.randomUUID()}`;
+    const claims: Claim[] = [{ type: CLAIM_TYPES.logoutUrl, value: logoutUrl }];
     service.initialize().subscribe();
     controller.expectOne(BFF_USER_RELATIVE_PATH).flush(claims);
     expect(service.logoutUrl()).toBe(logoutUrl);
@@ -78,12 +78,12 @@ describe('AuthService', () => {
     service.initialize().subscribe();
     controller.expectOne(BFF_USER_RELATIVE_PATH).flush([]);
     service.refresh();
-    controller.expectOne(BFF_USER_RELATIVE_PATH).flush([{ type: ClaimTypes.name, value: BOB }]);
+    controller.expectOne(BFF_USER_RELATIVE_PATH).flush([{ type: CLAIM_TYPES.name, value: BOB }]);
     expect(service.username()).toBe(BOB);
   });
 
   it('asks bff/user for the session with the transfer cache off, so a server-rendered session never reaches the browser', () => {
-    const claims: Claim[] = [{ type: ClaimTypes.name, value: ALICE }];
+    const claims: Claim[] = [{ type: CLAIM_TYPES.name, value: ALICE }];
 
     service.initialize().subscribe();
     const sessionRequest = controller.expectOne(BFF_USER_RELATIVE_PATH);
@@ -110,7 +110,7 @@ describe('AuthService', () => {
   it('initialize returns empty session when bff/user errors', () => {
     let result: Claim[] | null = null;
     service.initialize().subscribe((s) => (result = s));
-    controller.expectOne(BFF_USER_RELATIVE_PATH).flush('', { status: HttpStatusCode.Unauthorized, statusText: crypto.randomUUID() });
+    controller.expectOne(BFF_USER_RELATIVE_PATH).flush(null, { status: HttpStatusCode.Unauthorized, statusText: crypto.randomUUID() });
     expect(result).toEqual([]);
   });
 });

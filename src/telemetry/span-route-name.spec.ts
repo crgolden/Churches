@@ -7,7 +7,7 @@ import {
   routeTemplateFor,
   UNMATCHED_SUFFIX,
 } from './span-route-name';
-import { HttpMethods } from '../bff/http-headers';
+import { HTTP_METHODS } from '../bff/http-headers';
 
 const { getActiveSpan } = vi.hoisted(() => ({ getActiveSpan: vi.fn() }));
 
@@ -20,8 +20,10 @@ function segment(): string {
   return `/${crypto.randomUUID()}`;
 }
 
+const UNMOUNTED = ROOT_ROUTE.slice(ROOT_ROUTE.length);
+
 function makeReq(parts: Partial<Request>): Request {
-  return { method: HttpMethods.get, path: ROOT_ROUTE, baseUrl: '', ...parts } as Request;
+  return { method: HTTP_METHODS.get, path: ROOT_ROUTE, baseUrl: UNMOUNTED, ...parts } as Request;
 }
 
 function makeRes() {
@@ -75,7 +77,7 @@ describe('nameSpansByRoute', () => {
     const span = { updateName: vi.fn(), setAttribute: vi.fn() };
     getActiveSpan.mockReturnValue(span);
     const route = segment();
-    const req = makeReq({ method: HttpMethods.get, route: { path: route } as never });
+    const req = makeReq({ method: HTTP_METHODS.get, route: { path: route } as never });
     const res = makeRes();
 
     nameSpansByRoute(req, res, vi.fn() as NextFunction);

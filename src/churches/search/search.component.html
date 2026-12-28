@@ -15,7 +15,7 @@
             #kw
             type="text"
             placeholder="Church name or city"
-            [value]="keyword()"
+            [value]="keyword() ?? ''"
             (input)="keyword.set(kw.value)"
           />
           <button id="btn-near-me" type="button" crgButtonSecondary class="shrink-0 max-md:w-full" (click)="useLocation()" [disabled]="locating()">
@@ -44,7 +44,7 @@
               autocomplete="off"
               aria-describedby="search-state-error"
               [attr.aria-invalid]="stateError() ? 'true' : null"
-              [value]="state()"
+              [value]="state() ?? ''"
               (input)="state.set(st.value)"
               (change)="commitState(st.value)"
             />
@@ -97,7 +97,7 @@
               id="search-time-after"
               #ta
               type="time"
-              [value]="startTimeAfter()"
+              [value]="startTimeAfter() ?? ''"
               (input)="startTimeAfter.set(ta.value)"
             />
           </div>
@@ -108,7 +108,7 @@
               id="search-time-before"
               #tb
               type="time"
-              [value]="startTimeBefore()"
+              [value]="startTimeBefore() ?? ''"
               (input)="startTimeBefore.set(tb.value)"
             />
           </div>

@@ -3,8 +3,8 @@ import { LOCALE_ID } from '@angular/core';
 import {
   CHURCH_LIST_VIEW_PARAMETER,
   ChurchListComponent,
-  ChurchListSorts,
-  ChurchListViews,
+  CHURCH_LIST_SORTS,
+  CHURCH_LIST_VIEWS,
   PAGE_WINDOW,
   pageLinkLabel,
 } from './church-list.component';
@@ -20,15 +20,23 @@ import {
   newDisplayName,
   newMemberOf,
   newMemberOtherThan,
+  newMiddlePageOf,
+  newNonNegativeBelow,
+  newPagesWithAMiddleBelow,
+  newPositiveBelow,
+  newSeveralPagesBelow,
   newText,
-  randomIntBetween,
 } from '@crgolden/modules/testing';
 import { SearchPagedResult, US_STATES, WORSHIP_STYLES } from '../../shared/models';
-import { DEFAULT_PAGE_SIZE, SearchParamNames } from '../../shared/directory-api';
-import { environment } from '../../environments/environment';
+import { DEFAULT_PAGE_SIZE, FIRST_PAGE, SEARCH_PARAM_NAMES } from '../../shared/directory-api';
+import { ENVIRONMENT } from '../../environments/environment';
 import { By } from '@angular/platform-browser';
 import { ChurchMapComponent } from '../map/church-map.component';
 import { CHURCH_DISTANCE_ID_PREFIX, PAGE_NUMBER_ID_PREFIX, churchDistanceId, churchNameId } from './church-list-ids';
+
+const NO_RESULTS = 0;
+
+const SINGLE_CHURCH = 1;
 
 describe('ChurchListComponent', () => {
   let component: ChurchListComponent;
@@ -38,7 +46,7 @@ describe('ChurchListComponent', () => {
   let queryParams$: BehaviorSubject<Record<string, string>>;
   let routeData$: BehaviorSubject<Record<string, unknown>>;
 
-  const emptySearchResult = { items: [], totalCount: 0, page: 1, pageSize: DEFAULT_PAGE_SIZE };
+  const emptySearchResult = { items: [], totalCount: NO_RESULTS, page: FIRST_PAGE, pageSize: DEFAULT_PAGE_SIZE };
 
   function pageOfItems(count: number): SearchPagedResult['items'] {
     return Array.from({ length: count }, () => ({
@@ -62,7 +70,7 @@ describe('ChurchListComponent', () => {
   }
 
   function newPageSize(): number {
-    return newMemberOf(environment.pageSizeOptions);
+    return newMemberOf(ENVIRONMENT.pageSizeOptions);
   }
 
   function pageNumberLinks(): HTMLElement[] {
@@ -122,44 +130,44 @@ describe('ChurchListComponent', () => {
   });
 
   it('renders each view toggle as an anchor carrying its own href', () => {
-    component.results.set({ ...emptySearchResult, totalCount: 1 });
+    component.results.set({ ...emptySearchResult, totalCount: SINGLE_CHURCH });
     fixture.detectChanges();
 
     const mapToggle = fixture.nativeElement.querySelector('#btn-view-map') as HTMLElement;
     expect(mapToggle).toBeInstanceOf(HTMLAnchorElement);
-    expect(mapToggle.getAttribute('href')).toContain(`${CHURCH_LIST_VIEW_PARAMETER}=${ChurchListViews.map}`);
+    expect(mapToggle.getAttribute('href')).toContain(`${CHURCH_LIST_VIEW_PARAMETER}=${CHURCH_LIST_VIEWS.map}`);
   });
 
   it('defaults to grid view', () => {
-    expect(component.view()).toBe(ChurchListViews.grid);
+    expect(component.view()).toBe(CHURCH_LIST_VIEWS.grid);
   });
 
   it('renders every pagination control as an anchor carrying its own href', () => {
     const pageSize = newPageSize();
-    const pageCount = randomIntBetween(3, PAGE_WINDOW + 1);
-    const servedPageNumber = randomIntBetween(2, pageCount);
+    const pageCount = newPagesWithAMiddleBelow(PAGE_WINDOW + 1);
+    const servedPageNumber = newMiddlePageOf(pageCount);
     component.results.set(servedPage(pageSize, pageSize * pageCount, servedPageNumber, pageSize));
     fixture.detectChanges();
 
     const next = fixture.nativeElement.querySelector('#btn-next-page') as HTMLElement;
     expect(next).toBeInstanceOf(HTMLAnchorElement);
-    expect(next.getAttribute('href')).toContain(`${SearchParamNames.page}=${servedPageNumber + 1}`);
+    expect(next.getAttribute('href')).toContain(`${SEARCH_PARAM_NAMES.page}=${servedPageNumber + 1}`);
 
     const previous = fixture.nativeElement.querySelector('#btn-prev-page') as HTMLElement;
     expect(previous).toBeInstanceOf(HTMLAnchorElement);
-    expect(previous.getAttribute('href')).toContain(`${SearchParamNames.page}=${servedPageNumber - 1}`);
+    expect(previous.getAttribute('href')).toContain(`${SEARCH_PARAM_NAMES.page}=${servedPageNumber - 1}`);
 
     const numbered = pageNumberLinks();
     expect(numbered).toHaveLength(pageCount);
     numbered.forEach((link, index) => {
       expect(link).toBeInstanceOf(HTMLAnchorElement);
-      expect(link.getAttribute('href')).toContain(`${SearchParamNames.page}=${index + 1}`);
+      expect(link.getAttribute('href')).toContain(`${SEARCH_PARAM_NAMES.page}=${index + 1}`);
     });
   });
 
   it('renders no Previous control on the first page, where there is no page to go back to', () => {
     const pageSize = newPageSize();
-    component.results.set(servedPage(pageSize, pageSize * randomIntBetween(2, PAGE_WINDOW), 1, pageSize));
+    component.results.set(servedPage(pageSize, pageSize * newSeveralPagesBelow(PAGE_WINDOW), FIRST_PAGE, pageSize));
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('#btn-prev-page')).toBeNull();
@@ -168,7 +176,7 @@ describe('ChurchListComponent', () => {
 
   it('renders no Next control on the last page, where there is no page to go on to', () => {
     const pageSize = newPageSize();
-    const pageCount = randomIntBetween(2, PAGE_WINDOW);
+    const pageCount = newSeveralPagesBelow(PAGE_WINDOW);
     component.results.set(servedPage(pageSize, pageSize * pageCount, pageCount, pageSize));
     fixture.detectChanges();
 
@@ -178,7 +186,7 @@ describe('ChurchListComponent', () => {
 
   it('renders no Next control when the results fill exactly one page', () => {
     const pageSize = newPageSize();
-    component.results.set(servedPage(pageSize, pageSize, 1, pageSize));
+    component.results.set(servedPage(pageSize, pageSize, FIRST_PAGE, pageSize));
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('#btn-next-page')).toBeNull();
@@ -187,8 +195,8 @@ describe('ChurchListComponent', () => {
 
   it('names each page-number link as a page, so a screen reader does not read a bare number', () => {
     const pageSize = newPageSize();
-    const pageCount = randomIntBetween(2, PAGE_WINDOW + 1);
-    component.results.set(servedPage(pageSize, pageSize * pageCount, 1, pageSize));
+    const pageCount = newSeveralPagesBelow(PAGE_WINDOW + 1);
+    component.results.set(servedPage(pageSize, pageSize * pageCount, FIRST_PAGE, pageSize));
     fixture.detectChanges();
 
     expect(pageNumberLinks().map(link => link.getAttribute('aria-label'))).toEqual(
@@ -205,20 +213,20 @@ describe('ChurchListComponent', () => {
 
     expect(spy).toHaveBeenCalledWith(
       [],
-      expect.objectContaining({ queryParams: { [SearchParamNames.pageSize]: chosenPageSize, [SearchParamNames.page]: 1 } }),
+      expect.objectContaining({ queryParams: { [SEARCH_PARAM_NAMES.pageSize]: chosenPageSize, [SEARCH_PARAM_NAMES.page]: FIRST_PAGE } }),
     );
   });
 
   it('changeSort navigates with updated sort and resets page to 1', () => {
     const router = TestBed.inject(Router);
     const spy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
-    const chosenSort = newMemberOf(Object.values(ChurchListSorts));
+    const chosenSort = newMemberOf(Object.values(CHURCH_LIST_SORTS));
 
     component.changeSort(chosenSort);
 
     expect(spy).toHaveBeenCalledWith(
       [],
-      expect.objectContaining({ queryParams: { [SearchParamNames.sort]: chosenSort, [SearchParamNames.page]: 1 } }),
+      expect.objectContaining({ queryParams: { [SEARCH_PARAM_NAMES.sort]: chosenSort, [SEARCH_PARAM_NAMES.page]: FIRST_PAGE } }),
     );
   });
 
@@ -227,10 +235,10 @@ describe('ChurchListComponent', () => {
   });
 
   describe('paging computeds', () => {
-    const pageSize = newMemberOf(environment.pageSizeOptions);
-    const pageCount = randomIntBetween(3, PAGE_WINDOW * 2);
-    const totalCount = pageSize * (pageCount - 1) + randomIntBetween(1, pageSize);
-    const servedPageNumber = randomIntBetween(2, pageCount);
+    const pageSize = newMemberOf(ENVIRONMENT.pageSizeOptions);
+    const pageCount = newPagesWithAMiddleBelow(PAGE_WINDOW + PAGE_WINDOW);
+    const totalCount = pageSize * (pageCount - 1) + newPositiveBelow(pageSize);
+    const servedPageNumber = newMiddlePageOf(pageCount);
 
     beforeEach(() => {
       component.results.set(servedPage(pageSize, totalCount, servedPageNumber, pageSize));
@@ -260,15 +268,15 @@ describe('ChurchListComponent', () => {
       component.results.set({ items: [], totalCount, page: pastTheEndPage, pageSize: servedPageSize });
       fixture.detectChanges();
 
-      expect(component.showingFrom()).toBe(0);
-      expect(component.showingTo()).toBe(0);
+      expect(component.showingFrom()).toBe(NO_RESULTS);
+      expect(component.showingTo()).toBe(NO_RESULTS);
       expect(fixture.nativeElement.querySelector('#showing-indicator').textContent).toContain(numberFormat().format(totalCount));
       expect(fixture.nativeElement.querySelector('#page-past-the-end')).not.toBeNull();
     });
 
     it('keeps the last page in range when the URL asks past the end', () => {
       const servedPageSize = newPageSize();
-      const pageCount = PAGE_WINDOW + randomIntBetween(0, PAGE_WINDOW);
+      const pageCount = PAGE_WINDOW + newNonNegativeBelow(PAGE_WINDOW);
       const pastTheEndPage = pageCount + newCount();
       component.page.set(pastTheEndPage);
       component.results.set({ items: [], totalCount: servedPageSize * pageCount, page: pastTheEndPage, pageSize: servedPageSize });
@@ -281,8 +289,8 @@ describe('ChurchListComponent', () => {
 
     it('marks the page size the response served, not the one the URL asked for', () => {
       const servedPageSize = newPageSize();
-      component.pageSize.set(newMemberOtherThan(environment.pageSizeOptions, servedPageSize));
-      component.results.set(servedPage(servedPageSize, servedPageSize * randomIntBetween(2, PAGE_WINDOW), 1, servedPageSize));
+      component.pageSize.set(newMemberOtherThan(ENVIRONMENT.pageSizeOptions, servedPageSize));
+      component.results.set(servedPage(servedPageSize, servedPageSize * newSeveralPagesBelow(PAGE_WINDOW), FIRST_PAGE, servedPageSize));
       fixture.detectChanges();
 
       const selected: HTMLOptionElement = fixture.nativeElement.querySelector(`#page-size-select option[value="${servedPageSize}"]`);
@@ -293,7 +301,7 @@ describe('ChurchListComponent', () => {
   it('groups the digits of the showing range the same way the result count does', () => {
     const pageSize = newPageSize();
     const page = newCountCeiling();
-    const totalCount = (page + 1) * pageSize + randomIntBetween(0, pageSize);
+    const totalCount = (page + 1) * pageSize + newNonNegativeBelow(pageSize);
     const grouped = numberFormat();
     component.results.set(servedPage(pageSize, totalCount, page, pageSize));
     fixture.detectChanges();
@@ -310,7 +318,7 @@ describe('ChurchListComponent', () => {
     it('renders the searched term when q is set', () => {
       const searchedTerm = newDisplayName();
       component.q.set(searchedTerm);
-      component.results.set({ items: [], totalCount: 1, page: 1, pageSize: DEFAULT_PAGE_SIZE });
+      component.results.set({ items: [], totalCount: SINGLE_CHURCH, page: FIRST_PAGE, pageSize: DEFAULT_PAGE_SIZE });
       fixture.detectChanges();
       expect(fixture.nativeElement.textContent).toContain(searchedTerm);
     });
@@ -318,31 +326,31 @@ describe('ChurchListComponent', () => {
 
   describe('view rendering', () => {
     beforeEach(() => {
-      component.results.set(servedPage(1, 1, 1, DEFAULT_PAGE_SIZE));
+      component.results.set(servedPage(SINGLE_CHURCH, SINGLE_CHURCH, FIRST_PAGE, DEFAULT_PAGE_SIZE));
     });
 
     it('renders grid cards when view is grid', () => {
-      component.view.set(ChurchListViews.grid);
+      component.view.set(CHURCH_LIST_VIEWS.grid);
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('#church-grid')).toBeTruthy();
       expect(fixture.nativeElement.querySelector('#church-list')).toBeFalsy();
     });
 
     it('renders compact rows when view is list', () => {
-      component.view.set(ChurchListViews.list);
+      component.view.set(CHURCH_LIST_VIEWS.list);
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('#church-list')).toBeTruthy();
       expect(fixture.nativeElement.querySelector('#church-grid')).toBeFalsy();
     });
 
     it('renders the map component when view is map', () => {
-      component.view.set(ChurchListViews.map);
+      component.view.set(CHURCH_LIST_VIEWS.map);
       fixture.detectChanges();
       expect(fixture.debugElement.query(By.directive(ChurchMapComponent))).toBeTruthy();
     });
 
-    it.each([ChurchListViews.grid, ChurchListViews.list])('shows the distance on a %s row the search measured', view => {
-      const measured = servedPage(1, 1, 1, DEFAULT_PAGE_SIZE);
+    it.each([CHURCH_LIST_VIEWS.grid, CHURCH_LIST_VIEWS.list])('shows the distance on a %s row the search measured', view => {
+      const measured = servedPage(SINGLE_CHURCH, SINGLE_CHURCH, FIRST_PAGE, DEFAULT_PAGE_SIZE);
       measured.items[0].distanceMiles = newCount();
       component.results.set(measured);
       component.view.set(view);
@@ -351,7 +359,7 @@ describe('ChurchListComponent', () => {
       expect(fixture.nativeElement.querySelector(`#${churchDistanceId(0)}`)).not.toBeNull();
     });
 
-    it.each([ChurchListViews.grid, ChurchListViews.list])('omits the distance on a %s row the search did not measure', view => {
+    it.each([CHURCH_LIST_VIEWS.grid, CHURCH_LIST_VIEWS.list])('omits the distance on a %s row the search did not measure', view => {
       component.view.set(view);
       fixture.detectChanges();
 
@@ -361,8 +369,8 @@ describe('ChurchListComponent', () => {
 
     it('keeps the pager in map view, so the map is not stuck on the first page', () => {
       const pageSize = newPageSize();
-      component.results.set(servedPage(pageSize, pageSize * randomIntBetween(2, PAGE_WINDOW), 1, pageSize));
-      component.view.set(ChurchListViews.map);
+      component.results.set(servedPage(pageSize, pageSize * newSeveralPagesBelow(PAGE_WINDOW), FIRST_PAGE, pageSize));
+      component.view.set(CHURCH_LIST_VIEWS.map);
       fixture.detectChanges();
 
       expect(fixture.debugElement.query(By.directive(ChurchMapComponent))).toBeTruthy();

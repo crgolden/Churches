@@ -1,30 +1,34 @@
 import { HttpStatusCode } from '@angular/common/http';
 import type { Request, Response } from 'express';
 import { logger } from '../telemetry/logging';
-import { BffSettingKeys, requiredUrlSetting } from './settings';
-import { CONTENT_TYPE_HEADER, HopByHopHeaders } from './http-headers';
+import { BFF_SETTING_KEYS, requiredUrlSetting } from './settings';
+import { CONTENT_TYPE_HEADER, HOP_BY_HOP_HEADERS } from './http-headers';
 import { statusCodeOf } from '../shared/http-status';
 
 export const SITEMAP_UPSTREAM_FAILED_MESSAGE = 'Sitemap upstream fetch failed';
+
+const INDEX_FETCH_FAILED_LOG = 'Failed to fetch sitemap index from blob storage';
+
+const CHUNK_FETCH_FAILED_LOG = 'Failed to fetch sitemap chunk from blob storage';
 
 export const SITEMAP_INDEX_CONTENT_TYPE = 'application/xml';
 
 export const SITEMAP_CHUNK_CONTENT_TYPE = 'application/gzip';
 
-export const SitemapFileNames = {
+export const SITEMAP_FILE_NAMES = {
   index: 'sitemap-index.xml',
   chunkPrefix: 'sitemap-',
   chunkSuffix: '.xml.gz',
 } as const;
 
 export function sitemapChunkFileName(index: number): string {
-  return `${SitemapFileNames.chunkPrefix}${index}${SitemapFileNames.chunkSuffix}`;
+  return `${SITEMAP_FILE_NAMES.chunkPrefix}${index}${SITEMAP_FILE_NAMES.chunkSuffix}`;
 }
 
 const CHUNK_FILENAME_PATTERN = /^sitemap-\d+\.xml\.gz$/;
 
 function resolveBlobUrl(path: string): string {
-  const base = requiredUrlSetting(BffSettingKeys.SitemapBlobBaseUrl).toString();
+  const base = requiredUrlSetting(BFF_SETTING_KEYS.SitemapBlobBaseUrl).toString();
   return new URL(path, base.endsWith('/') ? base : `${base}/`).toString();
 }
 
@@ -39,17 +43,17 @@ async function sendBlob(res: Response, blobUrl: string, contentType: string): Pr
   const body = Buffer.from(await blobResponse.arrayBuffer());
   res.status(HttpStatusCode.Ok);
   res.setHeader(CONTENT_TYPE_HEADER, contentType);
-  res.setHeader(HopByHopHeaders.contentLength, body.length.toString());
+  res.setHeader(HOP_BY_HOP_HEADERS.contentLength, body.length.toString());
   res.end(body);
 }
 
 export async function sitemapIndexHandler(_req: Request, res: Response): Promise<void> {
-  const blobUrl = resolveBlobUrl(SitemapFileNames.index);
+  const blobUrl = resolveBlobUrl(SITEMAP_FILE_NAMES.index);
 
   try {
     await sendBlob(res, blobUrl, SITEMAP_INDEX_CONTENT_TYPE);
   } catch (err) {
-    logger.error({ err }, 'Failed to fetch sitemap index from blob storage');
+    logger.error({ err }, INDEX_FETCH_FAILED_LOG);
     if (!res.headersSent) {
       res.status(HttpStatusCode.BadGateway);
       res.end(SITEMAP_UPSTREAM_FAILED_MESSAGE);
@@ -70,7 +74,7 @@ export async function sitemapChunkHandler(req: Request, res: Response): Promise<
   try {
     await sendBlob(res, blobUrl, SITEMAP_CHUNK_CONTENT_TYPE);
   } catch (err) {
-    logger.error({ err }, 'Failed to fetch sitemap chunk from blob storage');
+    logger.error({ err }, CHUNK_FETCH_FAILED_LOG);
     if (!res.headersSent) {
       res.status(HttpStatusCode.BadGateway);
       res.end(SITEMAP_UPSTREAM_FAILED_MESSAGE);

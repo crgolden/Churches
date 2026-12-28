@@ -4,9 +4,12 @@ import { Observable, of, throwError } from 'rxjs';
 import { newCount, newText } from '@crgolden/modules/testing';
 import { moderationResolver, PENDING_STATUS } from './moderation.resolver';
 import { ChurchApiService } from '../../shared/church.service';
+import { FIRST_PAGE } from '../../shared/directory-api';
 import { PagedResult, UserCorrection } from '../../shared/models';
 
-const CORRECTIONS = { items: [], totalCount: 0 } as unknown as PagedResult<UserCorrection>;
+const NO_CORRECTIONS = 0;
+
+const CORRECTIONS = { items: [], totalCount: NO_CORRECTIONS } as unknown as PagedResult<UserCorrection>;
 
 function routeAskingFor(page: string | null): ActivatedRouteSnapshot {
   return { queryParamMap: convertToParamMap(page === null ? {} : { page }) } as ActivatedRouteSnapshot;
@@ -84,6 +87,6 @@ describe('moderationResolver', () => {
       routeAskingFor(newText()),
     );
 
-    expect(requestedPage).toBe(1);
+    expect(requestedPage).toBe(FIRST_PAGE);
   });
 });

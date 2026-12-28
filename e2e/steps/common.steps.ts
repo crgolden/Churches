@@ -10,6 +10,10 @@ import { CHURCH_NAME_ID_PREFIX } from '../../src/churches/list/church-list-ids';
 import { HOME_URL, churchUrl } from '../../src/app/app-paths';
 import { Given, Then, When } from './fixtures.js';
 
+const NO_CONFIDENCE = 0;
+
+const NO_MATCHES = 0;
+
 Given('I am a visitor', async ({ page }) => {
   await signInAsVisitor(page);
 });
@@ -43,7 +47,7 @@ Given('an inactive church is in the directory', async ({ store, ctx }) => {
 });
 
 Given('a church the directory has low confidence in is listed', async ({ store, ctx }) => {
-  ctx.church = { ...newChurchWithoutDetails(), confidenceScore: 0 };
+  ctx.church = { ...newChurchWithoutDetails(), confidenceScore: NO_CONFIDENCE };
   await store.seedChurch(ctx.church);
 });
 
@@ -65,7 +69,7 @@ Then("I see that church's page", async ({ page, ctx }) => {
 });
 
 Then('I am told no church matched', async ({ page }) => {
-  await expect(page.locator('#result-count')).toHaveAttribute('data-total-count', String(0));
+  await expect(page.locator('#result-count')).toHaveAttribute('data-total-count', String(NO_MATCHES));
   await expect(page.locator(`[id^="${CHURCH_NAME_ID_PREFIX}"]`)).toHaveCount(0);
 });
 

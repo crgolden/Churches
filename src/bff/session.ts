@@ -5,7 +5,7 @@ import { ConnectionTimeoutError, createClient, SocketClosedUnexpectedlyError, So
 import { RedisStore } from 'connect-redis';
 import { logger } from '../telemetry/logging';
 import {
-  BffSettingKeys,
+  BFF_SETTING_KEYS,
   InvalidSettingError,
   isProductionEnvironment,
   MEMORY_SESSION_STORE,
@@ -30,7 +30,7 @@ export const SESSION_COOKIE_NAME = 'churches.sid';
 
 
 export const MEMORY_STORE_IN_PRODUCTION_WARNING =
-  `[Session] WARNING: using MemoryStore in production. Remove ${BffSettingKeys.SessionStore}=${MEMORY_SESSION_STORE} to switch to Redis.`;
+  `[Session] WARNING: using MemoryStore in production. Remove ${BFF_SETTING_KEYS.SessionStore}=${MEMORY_SESSION_STORE} to switch to Redis.`;
 
 export const REDIS_CONNECTION_ERROR_LOG = '[Redis] Connection error';
 
@@ -71,7 +71,7 @@ export class ReconnectingRedisStore extends RedisStore {
   }
 }
 
-export const RedisClientEvents = {
+export const REDIS_CLIENT_EVENTS = {
   error: 'error',
   ready: 'ready',
 } as const;
@@ -79,9 +79,9 @@ export const RedisClientEvents = {
 export const SESSION_COOKIE_SAME_SITE = 'lax';
 
 function reconnectStrategyFromSettings(hasBeenReady: () => boolean): (retries: number, cause: Error) => number | Error {
-  const stepMs = requiredPositiveIntegerSetting(BffSettingKeys.RedisReconnectStepMs);
-  const maxDelayMs = requiredPositiveIntegerSetting(BffSettingKeys.RedisReconnectMaxDelayMs);
-  const jitterMs = requiredPositiveIntegerSetting(BffSettingKeys.RedisReconnectJitterMs);
+  const stepMs = requiredPositiveIntegerSetting(BFF_SETTING_KEYS.RedisReconnectStepMs);
+  const maxDelayMs = requiredPositiveIntegerSetting(BFF_SETTING_KEYS.RedisReconnectMaxDelayMs);
+  const jitterMs = requiredPositiveIntegerSetting(BFF_SETTING_KEYS.RedisReconnectJitterMs);
   return (retries: number, cause: Error) =>
     hasBeenReady() ? Math.min(retries * stepMs, maxDelayMs) + randomInt(jitterMs) : cause;
 }
@@ -89,8 +89,8 @@ function reconnectStrategyFromSettings(hasBeenReady: () => boolean): (retries: n
 export function applySession(app: Express): Promise<void> {
   const isProd = isProductionEnvironment();
 
-  const secret = requiredSetting(BffSettingKeys.SessionSecret);
-  const useMemory = process.env[BffSettingKeys.SessionStore] === MEMORY_SESSION_STORE;
+  const secret = requiredSetting(BFF_SETTING_KEYS.SessionSecret);
+  const useMemory = process.env[BFF_SETTING_KEYS.SessionStore] === MEMORY_SESSION_STORE;
 
   let store: session.Store;
   let ready: Promise<void>;
@@ -102,13 +102,13 @@ export function applySession(app: Express): Promise<void> {
       logger.warn(MEMORY_STORE_IN_PRODUCTION_WARNING);
     }
   } else {
-    const host = requiredSetting(BffSettingKeys.RedisHost);
-    const port = requiredIntegerSetting(BffSettingKeys.RedisPort);
-    const password = process.env[BffSettingKeys.RedisPassword];
-    const socketTimeout = requiredPositiveIntegerSetting(BffSettingKeys.RedisSocketTimeoutMs);
-    const pingInterval = requiredPositiveIntegerSetting(BffSettingKeys.RedisPingIntervalMs);
+    const host = requiredSetting(BFF_SETTING_KEYS.RedisHost);
+    const port = requiredIntegerSetting(BFF_SETTING_KEYS.RedisPort);
+    const password = process.env[BFF_SETTING_KEYS.RedisPassword];
+    const socketTimeout = requiredPositiveIntegerSetting(BFF_SETTING_KEYS.RedisSocketTimeoutMs);
+    const pingInterval = requiredPositiveIntegerSetting(BFF_SETTING_KEYS.RedisPingIntervalMs);
     if (pingInterval >= socketTimeout) {
-      throw new InvalidSettingError(BffSettingKeys.RedisPingIntervalMs);
+      throw new InvalidSettingError(BFF_SETTING_KEYS.RedisPingIntervalMs);
     }
     let redisHasBeenReady = false;
     const reconnectStrategy = reconnectStrategyFromSettings(() => redisHasBeenReady);
@@ -137,7 +137,7 @@ export function applySession(app: Express): Promise<void> {
         });
 
     let pendingDrop: { err: unknown; errors: number; timer: ReturnType<typeof setTimeout> } | undefined;
-    redisClient.on(RedisClientEvents.error, (err: unknown) => {
+    redisClient.on(REDIS_CLIENT_EVENTS.error, (err: unknown) => {
       if (pendingDrop) {
         pendingDrop.errors += 1;
         return;
@@ -154,7 +154,7 @@ export function applySession(app: Express): Promise<void> {
       timer.unref();
       pendingDrop = { err, errors: 1, timer };
     });
-    redisClient.on(RedisClientEvents.ready, () => {
+    redisClient.on(REDIS_CLIENT_EVENTS.ready, () => {
       redisHasBeenReady = true;
       if (pendingDrop) {
         clearTimeout(pendingDrop.timer);

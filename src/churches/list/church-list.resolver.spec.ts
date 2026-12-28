@@ -1,14 +1,15 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
-import { newCount, newText } from '@crgolden/modules/testing';
+import { newBlankText, newCount, newText } from '@crgolden/modules/testing';
 import { churchListResolver, searchParamsFrom } from './church-list.resolver';
-import { DEFAULT_PAGE_SIZE } from '../../shared/directory-api';
+import { DEFAULT_PAGE_SIZE, FIRST_PAGE, SEARCH_PARAM_NAMES } from '../../shared/directory-api';
 import { ChurchApiService } from '../../shared/church.service';
 import { SearchPagedResult } from '../../shared/models';
-import { SearchParamNames } from '../../shared/directory-api';
 
-const RESULTS = { items: [], totalCount: 0, page: 1, pageSize: DEFAULT_PAGE_SIZE } as SearchPagedResult;
+const NO_RESULTS = 0;
+
+const RESULTS = { items: [], totalCount: NO_RESULTS, page: FIRST_PAGE, pageSize: DEFAULT_PAGE_SIZE } as SearchPagedResult;
 
 function run(
   api: Partial<ChurchApiService>,
@@ -32,7 +33,7 @@ describe('searchParamsFrom', () => {
   it('defaults the page and page size when the URL carries neither', () => {
     const params = searchParamsFrom({});
 
-    expect(params.page).toBe(1);
+    expect(params.page).toBe(FIRST_PAGE);
     expect(params.pageSize).toBe(DEFAULT_PAGE_SIZE);
   });
 
@@ -41,8 +42,8 @@ describe('searchParamsFrom', () => {
     const requestedPageSize = newCount();
 
     const params = searchParamsFrom({
-      [SearchParamNames.page]: String(requestedPage),
-      [SearchParamNames.pageSize]: String(requestedPageSize),
+      [SEARCH_PARAM_NAMES.page]: String(requestedPage),
+      [SEARCH_PARAM_NAMES.pageSize]: String(requestedPageSize),
     });
 
     expect(params.page).toBe(requestedPage);
@@ -50,7 +51,7 @@ describe('searchParamsFrom', () => {
   });
 
   it('sends nothing for a filter the reader cleared, exactly as for one never set', () => {
-    const cleared = searchParamsFrom({ denominationId: '', sort: '', startTimeAfter: '' });
+    const cleared = searchParamsFrom({ denominationId: newBlankText(), sort: newBlankText(), startTimeAfter: newBlankText() });
     const neverSet = searchParamsFrom({});
 
     expect(cleared.denominationId).toBeUndefined();
@@ -70,7 +71,7 @@ describe('searchParamsFrom', () => {
 
 describe('churchListResolver', () => {
   it('resolves the page the query parameters describe', async () => {
-    const result = await run({ search: () => of(RESULTS) }, { [SearchParamNames.page]: String(newCount()) });
+    const result = await run({ search: () => of(RESULTS) }, { [SEARCH_PARAM_NAMES.page]: String(newCount()) });
 
     expect(result).toBe(RESULTS);
   });
@@ -87,12 +88,12 @@ describe('churchListResolver', () => {
           return of(RESULTS);
         },
       },
-      { [SearchParamNames.page]: String(requestedPage), [SearchParamNames.q]: keyword },
+      { [SEARCH_PARAM_NAMES.page]: String(requestedPage), [SEARCH_PARAM_NAMES.q]: keyword },
     );
 
     expect(received).not.toBeNull();
-    expect((received as unknown as Record<string, unknown>)[SearchParamNames.page]).toBe(requestedPage);
-    expect((received as unknown as Record<string, unknown>)[SearchParamNames.q]).toBe(keyword);
+    expect((received as unknown as Record<string, unknown>)[SEARCH_PARAM_NAMES.page]).toBe(requestedPage);
+    expect((received as unknown as Record<string, unknown>)[SEARCH_PARAM_NAMES.q]).toBe(keyword);
   });
 
   it('degrades to null so the route still activates and the page can say so', async () => {

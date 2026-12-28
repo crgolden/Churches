@@ -12,27 +12,27 @@ export const BFF_SEGMENT = 'bff';
 
 export const BFF_PREFIX = `/${BFF_SEGMENT}`;
 
-export const BffRoutes = {
+export const BFF_ROUTES = {
   login: '/login',
   callback: '/callback',
   user: '/user',
   logout: '/logout',
 } as const;
 
-export const BffPaths = {
-  login: `${BFF_PREFIX}${BffRoutes.login}`,
-  callback: `${BFF_PREFIX}${BffRoutes.callback}`,
-  user: `${BFF_PREFIX}${BffRoutes.user}`,
-  logout: `${BFF_PREFIX}${BffRoutes.logout}`,
+export const BFF_PATHS = {
+  login: `${BFF_PREFIX}${BFF_ROUTES.login}`,
+  callback: `${BFF_PREFIX}${BFF_ROUTES.callback}`,
+  user: `${BFF_PREFIX}${BFF_ROUTES.user}`,
+  logout: `${BFF_PREFIX}${BFF_ROUTES.logout}`,
 } as const;
 
-export const BFF_USER_RELATIVE_PATH = `${BFF_SEGMENT}${BffRoutes.user}`;
+export const BFF_USER_RELATIVE_PATH = `${BFF_SEGMENT}${BFF_ROUTES.user}`;
 
 export const SID_QUERY_PARAMETER = 'sid';
 
 export const RETURN_URL_QUERY_PARAMETER = 'returnUrl';
 
-export const ClaimTypes = {
+export const CLAIM_TYPES = {
   logoutUrl: 'bff:logout_url',
   moderator: 'churches.mod',
   name: 'name',

@@ -3,7 +3,7 @@ import { newId } from '@crgolden/modules/testing';
 import { CorrectionStatus } from '../mocks/directory-constants';
 import { newChurchWithDetails } from '../test-data.js';
 import { MODERATION_URL, churchUrl } from '../../src/app/app-paths';
-import { CorrectableFieldKeys } from '../../src/shared/correctable-fields';
+import { CORRECTABLE_FIELD_KEYS } from '../../src/shared/correctable-fields';
 import { Given, Then, When } from './fixtures.js';
 
 Given("a correction to a church's street is waiting for review", async ({ store, ctx }) => {
@@ -13,7 +13,7 @@ Given("a correction to a church's street is waiting for review", async ({ store,
     id: newId(),
     churchId: church.id,
     userId: newId(),
-    field: CorrectableFieldKeys.street,
+    field: CORRECTABLE_FIELD_KEYS.street,
     oldValue: church.street,
     newValue: newId(),
     status: CorrectionStatus.Pending,

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal, RESPONSE_INIT } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
@@ -26,10 +26,26 @@ import {
 } from '../../shared/models';
 import { LocationMapComponent, MapPoint } from '../map/location-map.component';
 import { isGeocoded } from '../map/coordinates';
-import { RouteDataKeys } from '../../app/app-paths';
-import { AriaRoles } from '../../shared/aria-roles';
+import { ROUTE_DATA_KEYS, SLUG_PARAMETER } from '../../app/app-paths';
+import { ARIA_ROLES } from '../../shared/aria-roles';
+import { nullIfEmpty } from '../../shared/control-value';
 
 export const CHURCH_NOT_FOUND = 'Church not found.';
+
+const CAMPUS_INCOMPLETE = 'A campus needs a name, city, state and ZIP code.';
+
+const CURATION_ACTIONS = {
+  addSchedule: 'add the service time',
+  addMinistry: 'add the ministry',
+  addCampus: 'add the campus',
+  deleteSchedule: 'delete the service time',
+  deleteMinistry: 'delete the ministry',
+  deleteCampus: 'delete the campus',
+} as const;
+
+const HOURS_AND_MINUTES_LENGTH = 5;
+
+const TEMPLATE_URL = './church-detail.component.html';
 
 @Component({
   selector: 'app-church-detail',
@@ -45,11 +61,11 @@ export const CHURCH_NOT_FOUND = 'Church not found.';
     PageContainerDirective,
     PageSectionDirective,
   ],
-  templateUrl: './church-detail.component.html',
+  templateUrl: TEMPLATE_URL,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChurchDetailComponent implements OnInit {
-  protected readonly ariaRoles = AriaRoles;
+  protected readonly ariaRoles = ARIA_ROLES;
 
   private readonly api = inject(ChurchApiService);
   private readonly route = inject(ActivatedRoute);
@@ -68,23 +84,23 @@ export class ChurchDetailComponent implements OnInit {
   protected readonly worshipStyles = WORSHIP_STYLES;
   protected readonly daysOfWeek = DAYS_OF_WEEK;
 
-  public readonly scheduleForm = this.fb.nonNullable.group({
-    dayOfWeek: 0,
-    startTime: '',
-    description: '',
+  public readonly scheduleForm = this.fb.group({
+    dayOfWeek: this.fb.nonNullable.control(0),
+    startTime: this.fb.control<string | null>(null),
+    description: this.fb.control<string | null>(null),
   });
 
-  protected readonly ministryForm = this.fb.nonNullable.group({
-    name: '',
-    description: '',
+  protected readonly ministryForm = this.fb.group({
+    name: this.fb.control<string | null>(null),
+    description: this.fb.control<string | null>(null),
   });
 
-  public readonly campusForm = this.fb.nonNullable.group({
-    name: '',
-    street: '',
-    city: '',
+  public readonly campusForm = this.fb.group({
+    name: this.fb.control<string | null>(null),
+    street: this.fb.control<string | null>(null),
+    city: this.fb.control<string | null>(null),
     state: this.fb.control<string | null>(null),
-    zip: '',
+    zip: this.fb.control<string | null>(null),
     latitude: this.fb.control<number | null>(null),
     longitude: this.fb.control<number | null>(null),
   });
@@ -92,15 +108,15 @@ export class ChurchDetailComponent implements OnInit {
   protected readonly usStates = US_STATES;
 
   ngOnInit(): void {
-    this.slug = this.route.snapshot.paramMap.get('slug');
-    this.applyChurch((this.route.snapshot.data[RouteDataKeys.church] ?? null) as Church | null);
+    this.slug = this.route.snapshot.paramMap.get(SLUG_PARAMETER);
+    this.applyChurch((this.route.snapshot.data[ROUTE_DATA_KEYS.church] ?? null) as Church | null);
   }
 
   private applyChurch(church: Church | null): void {
     if (church === null) {
       this.error.set(CHURCH_NOT_FOUND);
       if (this.responseInit) {
-        this.responseInit.status = 404;
+        this.responseInit.status = HttpStatusCode.NotFound;
       }
       this.seo.setNoIndex();
       return;
@@ -116,7 +132,7 @@ export class ChurchDetailComponent implements OnInit {
 
   public scheduleLabel(schedule: ServiceSchedule): string {
     const day = DAYS_OF_WEEK.find(d => d.value === schedule.dayOfWeek)?.label;
-    const time = schedule.startTime.slice(0, 5);
+    const time = schedule.startTime.slice(0, HOURS_AND_MINUTES_LENGTH);
     return [day, time].filter(Boolean).join(' ');
   }
 
@@ -145,13 +161,13 @@ export class ChurchDetailComponent implements OnInit {
     if (!c || !v.startTime) return;
     this.curationError.set(null);
     this.api
-      .createSchedule(c.id, { dayOfWeek: v.dayOfWeek, startTime: v.startTime, description: v.description || null })
+      .createSchedule(c.id, { dayOfWeek: v.dayOfWeek, startTime: v.startTime, description: nullIfEmpty(v.description) })
       .subscribe({
         next: () => {
-          this.scheduleForm.reset({ dayOfWeek: 0, startTime: '', description: '' });
+          this.scheduleForm.reset();
           this.reload();
         },
-        error: (err: HttpErrorResponse) => this.curationError.set(this.curationFailure('add the service time', err)),
+        error: (err: HttpErrorResponse) => this.curationError.set(this.curationFailure(CURATION_ACTIONS.addSchedule, err)),
       });
   }
 
@@ -160,12 +176,12 @@ export class ChurchDetailComponent implements OnInit {
     const v = this.ministryForm.getRawValue();
     if (!c || !v.name) return;
     this.curationError.set(null);
-    this.api.createMinistry(c.id, { name: v.name, description: v.description || null }).subscribe({
+    this.api.createMinistry(c.id, { name: v.name, description: nullIfEmpty(v.description) }).subscribe({
       next: () => {
-        this.ministryForm.reset({ name: '', description: '' });
+        this.ministryForm.reset();
         this.reload();
       },
-      error: (err: HttpErrorResponse) => this.curationError.set(this.curationFailure('add the ministry', err)),
+      error: (err: HttpErrorResponse) => this.curationError.set(this.curationFailure(CURATION_ACTIONS.addMinistry, err)),
     });
   }
 
@@ -174,14 +190,14 @@ export class ChurchDetailComponent implements OnInit {
     const v = this.campusForm.getRawValue();
     if (!c) return;
     if (!v.name || !v.city || !v.state || !v.zip) {
-      this.curationError.set('A campus needs a name, city, state and ZIP code.');
+      this.curationError.set(CAMPUS_INCOMPLETE);
       return;
     }
     this.curationError.set(null);
     this.api
       .createCampus(c.id, {
         name: v.name,
-        street: v.street || null,
+        street: nullIfEmpty(v.street),
         city: v.city,
         state: v.state,
         zip: v.zip,
@@ -190,10 +206,10 @@ export class ChurchDetailComponent implements OnInit {
       })
       .subscribe({
         next: () => {
-          this.campusForm.reset({ name: '', street: '', city: '', state: null, zip: '', latitude: null, longitude: null });
+          this.campusForm.reset();
           this.reload();
         },
-        error: (err: HttpErrorResponse) => this.curationError.set(this.curationFailure('add the campus', err)),
+        error: (err: HttpErrorResponse) => this.curationError.set(this.curationFailure(CURATION_ACTIONS.addCampus, err)),
       });
   }
 
@@ -207,15 +223,15 @@ export class ChurchDetailComponent implements OnInit {
   }
 
   protected confirmDeleteSchedule(id: string): void {
-    this.runDelete(this.api.deleteSchedule(id), 'delete the service time');
+    this.runDelete(this.api.deleteSchedule(id), CURATION_ACTIONS.deleteSchedule);
   }
 
   public confirmDeleteMinistry(id: string): void {
-    this.runDelete(this.api.deleteMinistry(id), 'delete the ministry');
+    this.runDelete(this.api.deleteMinistry(id), CURATION_ACTIONS.deleteMinistry);
   }
 
   protected confirmDeleteCampus(id: string): void {
-    this.runDelete(this.api.deleteCampus(id), 'delete the campus');
+    this.runDelete(this.api.deleteCampus(id), CURATION_ACTIONS.deleteCampus);
   }
 
   public encodeAddress(church: Church): string {
@@ -256,7 +272,7 @@ export class ChurchDetailComponent implements OnInit {
         this.error.set(CHURCH_NOT_FOUND);
         this.loading.set(false);
         if (this.responseInit) {
-          this.responseInit.status = 404;
+          this.responseInit.status = HttpStatusCode.NotFound;
         }
         this.seo.setNoIndex();
       },

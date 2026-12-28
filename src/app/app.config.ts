@@ -18,6 +18,8 @@ import { AppTitleStrategy } from './app-title-strategy';
 import { provideBrowserScrollRestorationWhenLeavingTheDocument } from '@crgolden/modules/angular';
 import { AuthService } from '../auth/auth.service';
 
+const SCROLLING_ENABLED = 'enabled';
+
 export const appConfig: ApplicationConfig = {
   providers: [
     provideZonelessChangeDetection(),
@@ -28,7 +30,7 @@ export const appConfig: ApplicationConfig = {
     ),
     provideRouter(
       routes,
-      withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' }),
+      withInMemoryScrolling({ scrollPositionRestoration: SCROLLING_ENABLED, anchorScrolling: SCROLLING_ENABLED }),
     ),
     provideBrowserScrollRestorationWhenLeavingTheDocument(),
     provideHttpClient(withInterceptors([appInterceptor])),

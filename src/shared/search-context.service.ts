@@ -1,7 +1,8 @@
 import { Injectable, Signal, signal } from '@angular/core';
 import { Params } from '@angular/router';
+import { ROOT_SCOPE } from './injection-scope';
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: ROOT_SCOPE })
 export class SearchContextService {
   private readonly _lastSearch = signal<Params>({});
 

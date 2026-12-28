@@ -6,7 +6,7 @@ import { AppTitleStrategy } from './app-title-strategy';
 import { newPathSegment } from '@crgolden/modules/testing';
 import { SITE_NAME } from '../shared/page-title';
 
-@Component({ template: '' })
+@Component({ template: `<ng-content />` })
 class RoutedComponent {}
 
 const ROUTE_TITLE = `Route ${crypto.randomUUID()}`;

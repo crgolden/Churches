@@ -1,5 +1,4 @@
 import { expect, type Page } from '@playwright/test';
-import { randomIntBetween } from '@crgolden/modules/testing';
 import { ScrollRestorationModes } from '@crgolden/modules/scroll-restoration';
 import e2eSettings from '../e2e-settings.json';
 import { expectLeafletStylesheetApplied, expectTileLayerMounted } from '../map-assertions.js';
@@ -7,12 +6,14 @@ import { firstPageUrl, newChurchWithoutDetails, seedChurches } from '../test-dat
 import { churchUrl } from '../../src/app/app-paths';
 import { CHURCH_DISTANCE_ID_PREFIX, churchNameId } from '../../src/churches/list/church-list-ids';
 import { CHURCH_MAP_ID, CHURCH_MAP_TILES_ID } from '../../src/churches/map/map-ids';
-import { DEFAULT_PAGE_SIZE, SearchParamNames } from '../../src/shared/directory-api';
+import { DEFAULT_PAGE_SIZE, SEARCH_PARAM_NAMES } from '../../src/shared/directory-api';
 import { Given, Then, When } from './fixtures.js';
+import { newPositiveBelow } from '@crgolden/modules/testing';
 
-const SCROLL_RESTORE_TOLERANCE_PX = e2eSettings.scrollRestoreTolerancePx;
-const FIRST_PAGE = `**${SearchParamNames.page}=1**`;
-const SECOND_PAGE = `**${SearchParamNames.page}=2**`;
+const TOP_OF_PAGE = 0;
+
+const FIRST_PAGE = `**${SEARCH_PARAM_NAMES.page}=1**`;
+const SECOND_PAGE = `**${SEARCH_PARAM_NAMES.page}=2**`;
 
 function scrollY(page: Page): Promise<number> {
   return page.evaluate(() => window.scrollY);
@@ -26,7 +27,7 @@ function clickWithoutScrollingTheTargetIntoView(page: Page, selector: string): P
 }
 
 async function lookForTheChurchByName(page: Page, name: string): Promise<void> {
-  await page.goto(firstPageUrl({ [SearchParamNames.q]: name }));
+  await page.goto(firstPageUrl({ [SEARCH_PARAM_NAMES.q]: name }));
 }
 
 Given('two churches are listed in the same city', async ({ store, ctx }) => {
@@ -37,15 +38,15 @@ Given('two churches are listed in the same city', async ({ store, ctx }) => {
 });
 
 Given('more churches are listed than fit on one page', async ({ store }) => {
-  await seedChurches(store, DEFAULT_PAGE_SIZE + randomIntBetween(1, DEFAULT_PAGE_SIZE));
+  await seedChurches(store, DEFAULT_PAGE_SIZE + newPositiveBelow(DEFAULT_PAGE_SIZE));
 });
 
 Given('I have scrolled to the bottom of the first page', async ({ page, ctx }) => {
   await page.goto(firstPageUrl());
   await expect(page.locator('#btn-next-page')).toBeEnabled();
   await page.waitForFunction(routerOwned => window.history.scrollRestoration === routerOwned, ScrollRestorationModes.manual);
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await expect.poll(() => scrollY(page)).toBeGreaterThan(0);
+  await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight }));
+  await expect.poll(() => scrollY(page)).toBeGreaterThan(TOP_OF_PAGE);
   ctx.readerPosition = await scrollY(page);
 });
 
@@ -58,7 +59,7 @@ When('I look for that church by name', async ({ page, ctx }) => {
 });
 
 When('I look for churches in that city', async ({ page, ctx }) => {
-  await page.goto(firstPageUrl({ [SearchParamNames.q]: ctx.church.city }));
+  await page.goto(firstPageUrl({ [SEARCH_PARAM_NAMES.q]: ctx.church.city }));
 });
 
 When('I view the results on a map', async ({ page }) => {
@@ -119,9 +120,9 @@ Then('I see that church on the map', async ({ page, ctx }) => {
 });
 
 Then('I am at the top of the next page', async ({ page }) => {
-  await expect.poll(() => scrollY(page)).toBe(0);
+  await expect.poll(() => scrollY(page)).toBe(TOP_OF_PAGE);
 });
 
 Then('I am where I was on the first page', async ({ page, ctx }) => {
-  await expect.poll(() => scrollY(page)).toBeGreaterThanOrEqual(ctx.readerPosition - SCROLL_RESTORE_TOLERANCE_PX);
+  await expect.poll(() => scrollY(page)).toBeGreaterThanOrEqual(ctx.readerPosition - e2eSettings.scrollRestoreTolerancePx);
 });

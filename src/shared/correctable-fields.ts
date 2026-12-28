@@ -1,4 +1,4 @@
-export const CorrectableFieldKeys = {
+export const CORRECTABLE_FIELD_KEYS = {
   canonicalName: 'canonicalName',
   street: 'street',
   city: 'city',
@@ -15,7 +15,7 @@ export const CorrectableFieldKeys = {
   hasYouthProgram: 'hasYouthProgram',
 } as const;
 
-export const FieldKinds = {
+export const FIELD_KINDS = {
   text: 'text',
   worshipStyle: 'worshipStyle',
   denomination: 'denomination',
@@ -23,20 +23,20 @@ export const FieldKinds = {
 } as const;
 
 export const CORRECTABLE_FIELDS = [
-  { key: CorrectableFieldKeys.canonicalName, label: 'Church name', kind: FieldKinds.text },
-  { key: CorrectableFieldKeys.street, label: 'Street', kind: FieldKinds.text },
-  { key: CorrectableFieldKeys.city, label: 'City', kind: FieldKinds.text },
-  { key: CorrectableFieldKeys.state, label: 'State', kind: FieldKinds.text },
-  { key: CorrectableFieldKeys.zip, label: 'ZIP code', kind: FieldKinds.text },
-  { key: CorrectableFieldKeys.phoneNumber, label: 'Phone number', kind: FieldKinds.text },
-  { key: CorrectableFieldKeys.website, label: 'Website', kind: FieldKinds.text },
-  { key: CorrectableFieldKeys.emailAddress, label: 'Email address', kind: FieldKinds.text },
-  { key: CorrectableFieldKeys.primaryLanguage, label: 'Primary language', kind: FieldKinds.text },
-  { key: CorrectableFieldKeys.worshipStyle, label: 'Worship style', kind: FieldKinds.worshipStyle },
-  { key: CorrectableFieldKeys.denominationId, label: 'Denomination', kind: FieldKinds.denomination },
-  { key: CorrectableFieldKeys.wheelchairAccessible, label: 'Wheelchair accessible', kind: FieldKinds.boolean },
-  { key: CorrectableFieldKeys.hasNursery, label: 'Nursery', kind: FieldKinds.boolean },
-  { key: CorrectableFieldKeys.hasYouthProgram, label: 'Youth program', kind: FieldKinds.boolean },
+  { key: CORRECTABLE_FIELD_KEYS.canonicalName, label: 'Church name', kind: FIELD_KINDS.text },
+  { key: CORRECTABLE_FIELD_KEYS.street, label: 'Street', kind: FIELD_KINDS.text },
+  { key: CORRECTABLE_FIELD_KEYS.city, label: 'City', kind: FIELD_KINDS.text },
+  { key: CORRECTABLE_FIELD_KEYS.state, label: 'State', kind: FIELD_KINDS.text },
+  { key: CORRECTABLE_FIELD_KEYS.zip, label: 'ZIP code', kind: FIELD_KINDS.text },
+  { key: CORRECTABLE_FIELD_KEYS.phoneNumber, label: 'Phone number', kind: FIELD_KINDS.text },
+  { key: CORRECTABLE_FIELD_KEYS.website, label: 'Website', kind: FIELD_KINDS.text },
+  { key: CORRECTABLE_FIELD_KEYS.emailAddress, label: 'Email address', kind: FIELD_KINDS.text },
+  { key: CORRECTABLE_FIELD_KEYS.primaryLanguage, label: 'Primary language', kind: FIELD_KINDS.text },
+  { key: CORRECTABLE_FIELD_KEYS.worshipStyle, label: 'Worship style', kind: FIELD_KINDS.worshipStyle },
+  { key: CORRECTABLE_FIELD_KEYS.denominationId, label: 'Denomination', kind: FIELD_KINDS.denomination },
+  { key: CORRECTABLE_FIELD_KEYS.wheelchairAccessible, label: 'Wheelchair accessible', kind: FIELD_KINDS.boolean },
+  { key: CORRECTABLE_FIELD_KEYS.hasNursery, label: 'Nursery', kind: FIELD_KINDS.boolean },
+  { key: CORRECTABLE_FIELD_KEYS.hasYouthProgram, label: 'Youth program', kind: FIELD_KINDS.boolean },
 ] as const;
 
 export type CorrectableField = typeof CORRECTABLE_FIELDS[number]['key'];

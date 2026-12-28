@@ -8,11 +8,11 @@ import {
   PageContainerDirective,
 } from '@crgolden/modules/primitives';
 import { SeoService } from '../../shared/seo.service';
-import { PageTitles, pageTitle } from '../../shared/page-title';
-import { CHURCHES_URL, RouteDataKeys } from '../../app/app-paths';
+import { PAGE_TITLES, pageTitle } from '../../shared/page-title';
+import { CHURCHES_URL, HOME_URL, ROUTE_DATA_KEYS } from '../../app/app-paths';
 import { DAYS_OF_WEEK, Denomination, US_STATES, WORSHIP_STYLES } from '../../shared/models';
-import { SearchParamNames } from '../../shared/directory-api';
-import { AriaRoles } from '../../shared/aria-roles';
+import { SEARCH_PARAM_NAMES } from '../../shared/directory-api';
+import { ARIA_ROLES } from '../../shared/aria-roles';
 
 const LOCATION_TIMEOUT_MS = 10_000;
 
@@ -20,27 +20,34 @@ export const LOCATION_UNAVAILABLE_MESSAGE = 'Location isn’t available in this 
 
 export const LOCATION_FAILED_MESSAGE = 'Couldn’t get your location — try searching by city or state.';
 
+const NEARBY_RESULTS_NOTE = 'Using your location for nearby results';
+
+const PAGE_DESCRIPTION =
+  'Discover congregations across the United States. Search by location, worship style, denomination, and more.';
+
+const TEMPLATE_URL = './search.component.html';
+
 @Component({
   selector: 'app-search',
   imports: [DecimalPipe, ButtonPrimaryDirective, ButtonSecondaryDirective, CardDirective, PageContainerDirective],
-  templateUrl: './search.component.html',
+  templateUrl: TEMPLATE_URL,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SearchComponent implements OnInit {
-  protected readonly ariaRoles = AriaRoles;
+  protected readonly ariaRoles = ARIA_ROLES;
 
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly seo = inject(SeoService);
 
-  public readonly keyword = signal('');
-  public readonly state = signal('');
+  public readonly keyword = signal<string | null>(null);
+  public readonly state = signal<string | null>(null);
   public readonly worshipStyle = signal<number | null>(null);
   public readonly denominationId = signal<string | null>(null);
   public readonly wheelchairAccessible = signal<boolean | null>(null);
   public readonly dayOfWeek = signal<number | null>(null);
-  public readonly startTimeAfter = signal('');
-  public readonly startTimeBefore = signal('');
+  public readonly startTimeAfter = signal<string | null>(null);
+  public readonly startTimeBefore = signal<string | null>(null);
   public readonly lat = signal<number | null>(null);
   public readonly lng = signal<number | null>(null);
   public readonly locating = signal(false);
@@ -50,24 +57,24 @@ export class SearchComponent implements OnInit {
   protected readonly daysOfWeek = DAYS_OF_WEEK;
   protected readonly usStates = US_STATES;
   protected readonly denominations = signal<Denomination[]>(
-    (this.route.snapshot.data[RouteDataKeys.denominations] ?? []) as Denomination[],
+    (this.route.snapshot.data[ROUTE_DATA_KEYS.denominations] ?? []) as Denomination[],
   );
 
   public readonly churchCount = signal<number | null>(
-    (this.route.snapshot.data[RouteDataKeys.churchCount] ?? null) as number | null,
+    (this.route.snapshot.data[ROUTE_DATA_KEYS.churchCount] ?? null) as number | null,
   );
 
   protected readonly locationNote = computed(() =>
     this.lat() === null || this.locationError() !== null
       ? null
-      : 'Using your location for nearby results',
+      : NEARBY_RESULTS_NOTE,
   );
 
   ngOnInit(): void {
     this.seo.setPage(
-      pageTitle(PageTitles.findAChurch),
-      'Discover congregations across the United States. Search by location, worship style, denomination, and more.',
-      '/',
+      pageTitle(PAGE_TITLES.findAChurch),
+      PAGE_DESCRIPTION,
+      HOME_URL,
     );
   }
 
@@ -109,8 +116,8 @@ export class SearchComponent implements OnInit {
   }
 
   public search(): void {
-    const typedState = this.state().trim();
-    const st = this.resolveStateCode(typedState);
+    const typedState = this.state()?.trim();
+    const st = typedState ? this.resolveStateCode(typedState) : null;
     if (typedState && st === null) {
       this.stateError.set(this.unknownStateMessage(typedState));
       return;
@@ -118,26 +125,26 @@ export class SearchComponent implements OnInit {
 
     this.stateError.set(null);
     const params: Record<string, string> = {};
-    const kw = this.keyword().trim();
-    if (kw) params[SearchParamNames.q] = kw;
-    if (st) params[SearchParamNames.state] = st;
+    const kw = this.keyword()?.trim();
+    if (kw) params[SEARCH_PARAM_NAMES.q] = kw;
+    if (st) params[SEARCH_PARAM_NAMES.state] = st;
     const ws = this.worshipStyle();
-    if (ws != null) params[SearchParamNames.worshipStyle] = String(ws);
+    if (ws != null) params[SEARCH_PARAM_NAMES.worshipStyle] = String(ws);
     const dId = this.denominationId();
-    if (dId) params[SearchParamNames.denominationId] = dId;
+    if (dId) params[SEARCH_PARAM_NAMES.denominationId] = dId;
     const wa = this.wheelchairAccessible();
-    if (wa != null) params[SearchParamNames.wheelchairAccessible] = String(wa);
+    if (wa != null) params[SEARCH_PARAM_NAMES.wheelchairAccessible] = String(wa);
     const dow = this.dayOfWeek();
-    if (dow != null) params[SearchParamNames.dayOfWeek] = String(dow);
+    if (dow != null) params[SEARCH_PARAM_NAMES.dayOfWeek] = String(dow);
     const sta = this.startTimeAfter();
-    if (sta) params[SearchParamNames.startTimeAfter] = sta;
+    if (sta) params[SEARCH_PARAM_NAMES.startTimeAfter] = sta;
     const stb = this.startTimeBefore();
-    if (stb) params[SearchParamNames.startTimeBefore] = stb;
+    if (stb) params[SEARCH_PARAM_NAMES.startTimeBefore] = stb;
     const lat = this.lat();
     const lng = this.lng();
     if (lat != null && lng != null) {
-      params[SearchParamNames.lat] = String(lat);
-      params[SearchParamNames.lng] = String(lng);
+      params[SEARCH_PARAM_NAMES.lat] = String(lat);
+      params[SEARCH_PARAM_NAMES.lng] = String(lng);
     }
     void this.router.navigate([CHURCHES_URL], { queryParams: params });
   }

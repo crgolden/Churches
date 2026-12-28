@@ -1,7 +1,7 @@
 import { constants } from 'node:http2';
 import express, { type Express, type Request, type Response } from 'express';
-import { DEFAULT_PAGE_SIZE, DirectoryRoutes, SearchParamNames } from '../../src/shared/directory-api';
-import { CORRECTABLE_FIELDS, FieldKinds } from '../../src/shared/correctable-fields';
+import { churchRoute, DEFAULT_PAGE_SIZE, DIRECTORY_ROUTES, FIRST_PAGE, SEARCH_PARAM_NAMES } from '../../src/shared/directory-api';
+import { CORRECTABLE_FIELDS, FIELD_KINDS } from '../../src/shared/correctable-fields';
 import type { CampusInput, CorrectionInput, MinistryInput, ScheduleInput } from '../../src/shared/church.service';
 import { MERGE_FIELD } from '../../src/shared/models';
 import { CorrectionStatus, DirectoryLimits, DirectoryRefusals } from './directory-constants';
@@ -97,7 +97,7 @@ const churches = new Map<string, ChurchRecord>();
 const corrections = new Map<string, CorrectionRecord>();
 
 const TEXT_FIELDS: ReadonlySet<string> = new Set(
-  CORRECTABLE_FIELDS.filter(field => field.kind === FieldKinds.text).map(field => field.key),
+  CORRECTABLE_FIELDS.filter(field => field.kind === FIELD_KINDS.text).map(field => field.key),
 );
 
 const RouteParam = {
@@ -149,11 +149,11 @@ function getActiveChurches(): ChurchRecord[] {
 }
 
 function pagingFrom(req: Request): { page: number; pageSize: number } {
-  const requestedPage = Number((req.query[SearchParamNames.page] as string | undefined) ?? 1);
-  const requestedPageSize = Number((req.query[SearchParamNames.pageSize] as string | undefined) ?? DEFAULT_PAGE_SIZE);
+  const requestedPage = Number((req.query[SEARCH_PARAM_NAMES.page] as string | undefined) ?? FIRST_PAGE);
+  const requestedPageSize = Number((req.query[SEARCH_PARAM_NAMES.pageSize] as string | undefined) ?? DEFAULT_PAGE_SIZE);
   return {
-    page: Math.max(1, requestedPage),
-    pageSize: Math.min(DirectoryLimits.maxPageSize, Math.max(1, requestedPageSize)),
+    page: Math.max(FIRST_PAGE, requestedPage),
+    pageSize: Math.min(DirectoryLimits.maxPageSize, Math.max(DirectoryLimits.minPageSize, requestedPageSize)),
   };
 }
 
@@ -194,19 +194,19 @@ export function createDirectoryApp(): Express {
     res.status(constants.HTTP_STATUS_CREATED).json({ id: correction.id });
   });
 
-  app.get(DirectoryRoutes.denominations, (_req: Request, res: Response) => {
+  app.get(DIRECTORY_ROUTES.denominations, (_req: Request, res: Response) => {
     res.json([]);
   });
 
-  app.get(DirectoryRoutes.search, (req: Request, res: Response) => {
-    const q = (req.query[SearchParamNames.q] as string | undefined)?.toLowerCase();
-    const state = req.query[SearchParamNames.state] as string | undefined;
-    const worshipStyle = req.query[SearchParamNames.worshipStyle]
-      ? parseInt(req.query[SearchParamNames.worshipStyle] as string, 10)
+  app.get(DIRECTORY_ROUTES.search, (req: Request, res: Response) => {
+    const q = (req.query[SEARCH_PARAM_NAMES.q] as string | undefined)?.toLowerCase();
+    const state = req.query[SEARCH_PARAM_NAMES.state] as string | undefined;
+    const worshipStyle = req.query[SEARCH_PARAM_NAMES.worshipStyle]
+      ? Number(req.query[SEARCH_PARAM_NAMES.worshipStyle])
       : undefined;
     const wheelchairAccessible =
-      req.query[SearchParamNames.wheelchairAccessible] !== undefined
-        ? req.query[SearchParamNames.wheelchairAccessible] === String(true)
+      req.query[SEARCH_PARAM_NAMES.wheelchairAccessible] !== undefined
+        ? req.query[SEARCH_PARAM_NAMES.wheelchairAccessible] === String(true)
         : undefined;
     const { page, pageSize } = pagingFrom(req);
 
@@ -241,7 +241,7 @@ export function createDirectoryApp(): Express {
     });
   });
 
-  app.get(DirectoryRoutes.churches, (req: Request, res: Response) => {
+  app.get(DIRECTORY_ROUTES.churches, (req: Request, res: Response) => {
     const { page, pageSize } = pagingFrom(req);
 
     const all = getActiveChurches().sort((a, b) =>
@@ -253,7 +253,7 @@ export function createDirectoryApp(): Express {
     res.json({ items, totalCount: total, page, pageSize });
   });
 
-  app.post(`${DirectoryRoutes.churches}/:${RouteParam.churchId}${DirectoryRoutes.schedules}`, (req: Request, res: Response) => {
+  app.post(`${DIRECTORY_ROUTES.churches}/:${RouteParam.churchId}${DIRECTORY_ROUTES.schedules}`, (req: Request, res: Response) => {
     const church = churches.get(routeParam(req, RouteParam.churchId));
     if (!church) { res.status(constants.HTTP_STATUS_NOT_FOUND).end(); return; }
 
@@ -271,7 +271,7 @@ export function createDirectoryApp(): Express {
     res.status(constants.HTTP_STATUS_CREATED).json({ id: record.id });
   });
 
-  app.delete(`${DirectoryRoutes.schedules}/:${RouteParam.id}`, (req: Request, res: Response) => {
+  app.delete(`${DIRECTORY_ROUTES.schedules}/:${RouteParam.id}`, (req: Request, res: Response) => {
     let found = false;
     for (const church of churches.values()) {
       const idx = church.schedules.findIndex(s => s.id === routeParam(req, RouteParam.id));
@@ -284,7 +284,7 @@ export function createDirectoryApp(): Express {
     res.status(found ? constants.HTTP_STATUS_NO_CONTENT : constants.HTTP_STATUS_NOT_FOUND).end();
   });
 
-  app.post(`${DirectoryRoutes.churches}/:${RouteParam.churchId}${DirectoryRoutes.ministries}`, (req: Request, res: Response) => {
+  app.post(`${DIRECTORY_ROUTES.churches}/:${RouteParam.churchId}${DIRECTORY_ROUTES.ministries}`, (req: Request, res: Response) => {
     const church = churches.get(routeParam(req, RouteParam.churchId));
     if (!church) { res.status(constants.HTTP_STATUS_NOT_FOUND).end(); return; }
 
@@ -300,7 +300,7 @@ export function createDirectoryApp(): Express {
     res.status(constants.HTTP_STATUS_CREATED).json({ id: record.id });
   });
 
-  app.delete(`${DirectoryRoutes.ministries}/:${RouteParam.id}`, (req: Request, res: Response) => {
+  app.delete(`${DIRECTORY_ROUTES.ministries}/:${RouteParam.id}`, (req: Request, res: Response) => {
     let found = false;
     for (const church of churches.values()) {
       const idx = church.ministries.findIndex(m => m.id === routeParam(req, RouteParam.id));
@@ -313,7 +313,7 @@ export function createDirectoryApp(): Express {
     res.status(found ? constants.HTTP_STATUS_NO_CONTENT : constants.HTTP_STATUS_NOT_FOUND).end();
   });
 
-  app.post(`${DirectoryRoutes.churches}/:${RouteParam.churchId}${DirectoryRoutes.campuses}`, (req: Request, res: Response) => {
+  app.post(`${DIRECTORY_ROUTES.churches}/:${RouteParam.churchId}${DIRECTORY_ROUTES.campuses}`, (req: Request, res: Response) => {
     const church = churches.get(routeParam(req, RouteParam.churchId));
     if (!church) { res.status(constants.HTTP_STATUS_NOT_FOUND).end(); return; }
 
@@ -334,7 +334,7 @@ export function createDirectoryApp(): Express {
     res.status(constants.HTTP_STATUS_CREATED).json({ id: record.id });
   });
 
-  app.delete(`${DirectoryRoutes.campuses}/:${RouteParam.id}`, (req: Request, res: Response) => {
+  app.delete(`${DIRECTORY_ROUTES.campuses}/:${RouteParam.id}`, (req: Request, res: Response) => {
     let found = false;
     for (const church of churches.values()) {
       const idx = church.campuses.findIndex(c => c.id === routeParam(req, RouteParam.id));
@@ -347,7 +347,7 @@ export function createDirectoryApp(): Express {
     res.status(found ? constants.HTTP_STATUS_NO_CONTENT : constants.HTTP_STATUS_NOT_FOUND).end();
   });
 
-  app.get(DirectoryRoutes.corrections, (req: Request, res: Response) => {
+  app.get(DIRECTORY_ROUTES.corrections, (req: Request, res: Response) => {
     const { page, pageSize } = pagingFrom(req);
 
     const all = [...corrections.values()]
@@ -359,7 +359,7 @@ export function createDirectoryApp(): Express {
     res.json({ items, totalCount: total, page, pageSize });
   });
 
-  app.post(DirectoryRoutes.corrections, (req: Request, res: Response) => {
+  app.post(DIRECTORY_ROUTES.corrections, (req: Request, res: Response) => {
     const body = req.body as Partial<CorrectionInput>;
     const churchId = body.churchId;
     if (!churchId) { res.status(constants.HTTP_STATUS_BAD_REQUEST).end(); return; }
@@ -391,10 +391,10 @@ export function createDirectoryApp(): Express {
     res.status(constants.HTTP_STATUS_CREATED).json(record);
   });
 
-  app.patch(`${DirectoryRoutes.corrections}/:${RouteParam.id}${DirectoryRoutes.approve}`, (req: Request, res: Response) => {
+  app.patch(`${DIRECTORY_ROUTES.corrections}/:${RouteParam.id}${DIRECTORY_ROUTES.approve}`, (req: Request, res: Response) => {
     const correction = corrections.get(routeParam(req, RouteParam.id));
     if (!correction || correction.status !== CorrectionStatus.Pending) { res.status(constants.HTTP_STATUS_NOT_FOUND).end(); return; }
-    const survivingId: unknown = req.query[SearchParamNames.survivingId];
+    const survivingId: unknown = req.query[SEARCH_PARAM_NAMES.survivingId];
     const refusal = applyCorrection(correction, typeof survivingId === 'string' ? survivingId : undefined);
     if (refusal !== null) { res.status(constants.HTTP_STATUS_BAD_REQUEST).json(refusal); return; }
     corrections.set(correction.id, {
@@ -406,7 +406,7 @@ export function createDirectoryApp(): Express {
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
 
-  app.patch(`${DirectoryRoutes.corrections}/:${RouteParam.id}${DirectoryRoutes.reject}`, (req: Request, res: Response) => {
+  app.patch(`${DIRECTORY_ROUTES.corrections}/:${RouteParam.id}${DIRECTORY_ROUTES.reject}`, (req: Request, res: Response) => {
     const correction = corrections.get(routeParam(req, RouteParam.id));
     if (!correction || correction.status !== CorrectionStatus.Pending) { res.status(constants.HTTP_STATUS_NOT_FOUND).end(); return; }
     corrections.set(correction.id, {
@@ -418,7 +418,7 @@ export function createDirectoryApp(): Express {
     res.status(constants.HTTP_STATUS_NO_CONTENT).end();
   });
 
-  app.get(DirectoryRoutes.church(`:${RouteParam.slug}`), (req: Request, res: Response) => {
+  app.get(churchRoute(`:${RouteParam.slug}`), (req: Request, res: Response) => {
     const slug = routeParam(req, RouteParam.slug);
     const church = [...churches.values()].find(
       c => c.slug === slug && c.isActive,

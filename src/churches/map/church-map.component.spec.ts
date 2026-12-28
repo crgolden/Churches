@@ -3,12 +3,13 @@ import { vi } from 'vitest';
 import {
   LARGEST_PERCENT,
   newDisplayName,
+  newLatitude,
+  newLongitude,
   newMemberOf,
   newPathSegment,
   newPercent,
   newText,
   newUtcInstant,
-  randomIntBetween,
 } from '@crgolden/modules/testing';
 import { ChurchMapComponent } from './church-map.component';
 import { US_STATES, WORSHIP_STYLES, type SearchResult } from '../../shared/models';
@@ -52,8 +53,8 @@ describe('ChurchMapComponent', () => {
       id: crypto.randomUUID(),
       canonicalName: newDisplayName(),
       slug: newPathSegment(),
-      latitude: randomIntBetween(-89, 90),
-      longitude: randomIntBetween(-179, 180),
+      latitude: newLatitude(),
+      longitude: newLongitude(),
       street: null,
       city: newText(),
       state: newMemberOf(US_STATES).code,

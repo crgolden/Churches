@@ -1,10 +1,12 @@
 import { HttpStatusCode } from '@angular/common/http';
 import { randomUUID } from 'node:crypto';
 import type { Request, Response, NextFunction } from 'express';
-import { BffSettingKeys, InvalidSettingError } from '../bff/settings';
-import { BffPaths } from '../shared/bff-contract';
+import { BFF_SETTING_KEYS, InvalidSettingError } from '../bff/settings';
+import { BFF_PATHS } from '../shared/bff-contract';
 import { RESPONSE_FINISHED_EVENT } from './span-route-name';
-import { HttpMethods } from '../bff/http-headers';
+import { HTTP_METHODS } from '../bff/http-headers';
+
+const STANDARD_OUTPUT_ONLY = 1;
 
 vi.mock('pino', () => {
   const mockLogger = { info: vi.fn(), error: vi.fn(), warn: vi.fn() };
@@ -24,7 +26,7 @@ vi.mock('pino-elasticsearch', () => ({
 }));
 
 function makeReq(url: string): Request {
-  return { url, method: HttpMethods.get, originalUrl: url } as unknown as Request;
+  return { url, method: HTTP_METHODS.get, originalUrl: url } as unknown as Request;
 }
 
 function makeFinishableRes(statusCode = HttpStatusCode.Ok) {
@@ -45,13 +47,13 @@ describe('requestLogger', () => {
   let requestLogger: (req: Request, res: Response, next: NextFunction) => void;
   let loggerInfo: ReturnType<typeof vi.fn>;
   let healthPath: string;
-  let logFields: (typeof import('./logging'))['LogFields'];
+  let logFields: (typeof import('./logging'))['LOG_FIELDS'];
 
   beforeAll(async () => {
     const mod = await import('./logging');
     requestLogger = mod.requestLogger;
     healthPath = mod.HEALTH_PATH;
-    logFields = mod.LogFields;
+    logFields = mod.LOG_FIELDS;
     loggerInfo = (mod.logger as unknown as { info: ReturnType<typeof vi.fn> }).info;
   });
 
@@ -81,7 +83,7 @@ describe('requestLogger', () => {
     const next = vi.fn();
     const res = makeFinishableRes(HttpStatusCode.Ok);
 
-    requestLogger(makeReq(BffPaths.user), res as unknown as Response, next);
+    requestLogger(makeReq(BFF_PATHS.user), res as unknown as Response, next);
 
     expect(next).toHaveBeenCalledOnce();
     expect(res.on).toHaveBeenCalledWith(RESPONSE_FINISHED_EVENT, expect.any(Function));
@@ -97,7 +99,7 @@ describe('requestLogger', () => {
 
     expect(loggerInfo).toHaveBeenCalledWith(
       expect.objectContaining({
-        method: HttpMethods.get,
+        method: HTTP_METHODS.get,
         path,
         [logFields.statusCode]: HttpStatusCode.NoContent,
         [logFields.durationMs]: expect.any(Number),
@@ -107,12 +109,12 @@ describe('requestLogger', () => {
 });
 
 describe('logger construction', () => {
-  const NODE_ENV = BffSettingKeys.NodeEnv;
-  const WEBSITE_SITE_NAME = BffSettingKeys.WebsiteSiteName;
+  const NODE_ENV = BFF_SETTING_KEYS.NodeEnv;
+  const WEBSITE_SITE_NAME = BFF_SETTING_KEYS.WebsiteSiteName;
   const ELASTICSEARCH_KEYS = [
-    BffSettingKeys.ElasticsearchNode,
-    BffSettingKeys.ElasticsearchUsername,
-    BffSettingKeys.ElasticsearchPassword,
+    BFF_SETTING_KEYS.ElasticsearchNode,
+    BFF_SETTING_KEYS.ElasticsearchUsername,
+    BFF_SETTING_KEYS.ElasticsearchPassword,
   ] as const;
   const ENV_KEYS = [...ELASTICSEARCH_KEYS, NODE_ENV, WEBSITE_SITE_NAME];
   const savedEnv: Record<string, string | undefined> = {};
@@ -129,9 +131,9 @@ describe('logger construction', () => {
       username: randomUUID(),
       password: randomUUID(),
     };
-    process.env[BffSettingKeys.ElasticsearchNode] = settings.node;
-    process.env[BffSettingKeys.ElasticsearchUsername] = settings.username;
-    process.env[BffSettingKeys.ElasticsearchPassword] = settings.password;
+    process.env[BFF_SETTING_KEYS.ElasticsearchNode] = settings.node;
+    process.env[BFF_SETTING_KEYS.ElasticsearchUsername] = settings.username;
+    process.env[BFF_SETTING_KEYS.ElasticsearchPassword] = settings.password;
     return settings;
   }
 
@@ -162,7 +164,7 @@ describe('logger construction', () => {
     const streams = vi.mocked(pino.multistream).mock.calls[0][0] as { stream: unknown }[];
 
     expect(pinoElasticsearch).not.toHaveBeenCalled();
-    expect(streams).toHaveLength(1);
+    expect(streams).toHaveLength(STANDARD_OUTPUT_ONLY);
   });
 
   it('adds the Elasticsearch stream with the configured node and credentials', async () => {
@@ -186,7 +188,7 @@ describe('logger construction', () => {
     ]);
   });
 
-  it.each([BffSettingKeys.ElasticsearchUsername, BffSettingKeys.ElasticsearchPassword])(
+  it.each([BFF_SETTING_KEYS.ElasticsearchUsername, BFF_SETTING_KEYS.ElasticsearchPassword])(
     'refuses a configured Elasticsearch node without %s',
     async (missing) => {
       useElasticsearch();
@@ -198,9 +200,9 @@ describe('logger construction', () => {
 
   it('refuses to start when a configured Elasticsearch node is not a URL', async () => {
     useElasticsearch();
-    process.env[BffSettingKeys.ElasticsearchNode] = randomUUID();
+    process.env[BFF_SETTING_KEYS.ElasticsearchNode] = randomUUID();
 
-    await expect(import('./logging')).rejects.toThrow(new InvalidSettingError(BffSettingKeys.ElasticsearchNode));
+    await expect(import('./logging')).rejects.toThrow(new InvalidSettingError(BFF_SETTING_KEYS.ElasticsearchNode));
   });
 
   it('logs both kinds of Elasticsearch stream failure through the logger', async () => {
@@ -222,11 +224,11 @@ describe('logger construction', () => {
     const siteName = randomUUID();
     process.env[WEBSITE_SITE_NAME] = siteName;
 
-    const { LogFields } = await import('./logging');
+    const { LOG_FIELDS } = await import('./logging');
     const { default: pino } = await import('pino');
 
     const [pinoOptions] = vi.mocked(pino).mock.calls[0] as [{ base: Record<string, string> }, unknown];
-    expect(pinoOptions.base[LogFields.serviceName]).toBe(siteName);
+    expect(pinoOptions.base[LOG_FIELDS.serviceName]).toBe(siteName);
   });
 
   it('lets a failure building the log streams stop the process instead of falling back to stdout', async () => {

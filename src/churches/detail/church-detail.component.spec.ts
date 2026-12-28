@@ -3,10 +3,13 @@ import { RESPONSE_INIT } from '@angular/core';
 import {
   newCount,
   newDisplayName,
+  newHour,
   newId,
+  newLatitude,
+  newLongitude,
   newMemberOf,
+  newMinuteOrSecond,
   newText,
-  randomIntBetween,
 } from '@crgolden/modules/testing';
 import { CHURCH_NOT_FOUND, ChurchDetailComponent } from './church-detail.component';
 import { provideRouter } from '@angular/router';
@@ -14,19 +17,20 @@ import { HttpStatusCode, provideHttpClient, withXhr } from '@angular/common/http
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { SearchContextService } from '../../shared/search-context.service';
 import { SeoService } from '../../shared/seo.service';
-import { DirectoryApi } from '../../shared/directory-api';
+import { DIRECTORY_API } from '../../shared/directory-api';
 import { DAYS_OF_WEEK, UNKNOWN_WORSHIP_STYLE_LABEL, US_STATES, WORSHIP_STYLES } from '../../shared/models';
-import { HttpMethods } from '../../bff/http-headers';
+import { HTTP_METHODS } from '../../bff/http-headers';
+import { UNGEOCODED_COORDINATE } from '../map/coordinates';
 
 const CHURCH_ID = crypto.randomUUID();
 const MINISTRY_ID = crypto.randomUUID();
 
-function newCoordinate(): number {
-  return randomIntBetween(1, 90);
+function newTimeOfDay(): { hours: number; minutes: number } {
+  return { hours: newHour(), minutes: newMinuteOrSecond() };
 }
 
-function newTimeOfDay(): { hours: number; minutes: number } {
-  return { hours: randomIntBetween(10, 24), minutes: randomIntBetween(10, 60) };
+function clearedFieldValue(): string {
+  return document.createElement('input').value;
 }
 
 function newCampusForm() {
@@ -36,8 +40,8 @@ function newCampusForm() {
     city: newText(),
     state: newMemberOf(US_STATES).code,
     zip: newText(),
-    latitude: newCoordinate(),
-    longitude: newCoordinate(),
+    latitude: newLatitude(),
+    longitude: newLongitude(),
   };
 }
 
@@ -128,7 +132,7 @@ describe('ChurchDetailComponent', () => {
   it('scheduleLabel formats day name and HH:mm time', () => {
     const day = newMemberOf(DAYS_OF_WEEK);
     const { hours, minutes } = newTimeOfDay();
-    const seconds = randomIntBetween(10, 60);
+    const seconds = newMinuteOrSecond();
 
     const label = component.scheduleLabel({ dayOfWeek: day.value, startTime: `${hours}:${minutes}:${seconds}` } as never);
 
@@ -157,9 +161,9 @@ describe('ChurchDetailComponent', () => {
     const campusName = newDisplayName();
     component.church.set({
       canonicalName: churchName,
-      latitude: newCoordinate(),
-      longitude: newCoordinate(),
-      campuses: [{ id: newId(), name: campusName, latitude: newCoordinate(), longitude: newCoordinate() }],
+      latitude: newLatitude(),
+      longitude: newLongitude(),
+      campuses: [{ id: newId(), name: campusName, latitude: newLatitude(), longitude: newLongitude() }],
     } as never);
 
     const points = component.mapPoints();
@@ -170,8 +174,8 @@ describe('ChurchDetailComponent', () => {
   it('mapPoints skips a church still at the ungeocoded (0,0) sentinel', () => {
     component.church.set({
       canonicalName: newDisplayName(),
-      latitude: 0,
-      longitude: 0,
+      latitude: UNGEOCODED_COORDINATE,
+      longitude: UNGEOCODED_COORDINATE,
       campuses: [],
     } as never);
     expect(component.mapPoints()).toHaveLength(0);
@@ -182,9 +186,9 @@ describe('ChurchDetailComponent', () => {
     const campusName = newDisplayName();
     component.church.set({
       canonicalName: churchName,
-      latitude: newCoordinate(),
-      longitude: newCoordinate(),
-      campuses: [{ id: newId(), name: campusName, latitude: 0, longitude: newCoordinate() }],
+      latitude: newLatitude(),
+      longitude: newLongitude(),
+      campuses: [{ id: newId(), name: campusName, latitude: UNGEOCODED_COORDINATE, longitude: newLongitude() }],
     } as never);
 
     const points = component.mapPoints();
@@ -204,20 +208,20 @@ describe('ChurchDetailComponent', () => {
 
     component.addSchedule();
 
-    const req = controller.expectOne(DirectoryApi.churchSchedules(CHURCH_ID));
-    expect(req.request.method).toBe(HttpMethods.post);
+    const req = controller.expectOne(DIRECTORY_API.churchSchedules(CHURCH_ID));
+    expect(req.request.method).toBe(HTTP_METHODS.post);
     expect(req.request.body).toEqual(schedule);
     req.flush({ id: newId() });
   });
 
   it('addSchedule does nothing without a start time', () => {
-    const typed = { dayOfWeek: newMemberOf(DAYS_OF_WEEK).value, startTime: '', description: newDisplayName() };
+    const typed = { dayOfWeek: newMemberOf(DAYS_OF_WEEK).value, startTime: null, description: newDisplayName() };
     component.church.set({ id: CHURCH_ID } as never);
     component.scheduleForm.setValue(typed);
 
     component.addSchedule();
 
-    controller.expectNone(DirectoryApi.churchSchedules(CHURCH_ID));
+    controller.expectNone(DIRECTORY_API.churchSchedules(CHURCH_ID));
     expect(component.scheduleForm.getRawValue()).toEqual(typed);
   });
 
@@ -227,7 +231,7 @@ describe('ChurchDetailComponent', () => {
     component.askToDelete(MINISTRY_ID);
 
     expect(component.pendingDeleteId()).toBe(MINISTRY_ID);
-    controller.expectNone(DirectoryApi.ministry(MINISTRY_ID));
+    controller.expectNone(DIRECTORY_API.ministry(MINISTRY_ID));
   });
 
   it('confirming a ministry delete DELETEs via the API', () => {
@@ -236,8 +240,8 @@ describe('ChurchDetailComponent', () => {
 
     component.confirmDeleteMinistry(MINISTRY_ID);
 
-    const req = controller.expectOne(DirectoryApi.ministry(MINISTRY_ID));
-    expect(req.request.method).toBe(HttpMethods.delete);
+    const req = controller.expectOne(DIRECTORY_API.ministry(MINISTRY_ID));
+    expect(req.request.method).toBe(HTTP_METHODS.delete);
     req.flush(null);
     expect(component.pendingDeleteId()).toBeNull();
   });
@@ -248,7 +252,7 @@ describe('ChurchDetailComponent', () => {
     component.cancelDelete();
 
     expect(component.pendingDeleteId()).toBeNull();
-    controller.expectNone(DirectoryApi.ministry(MINISTRY_ID));
+    controller.expectNone(DIRECTORY_API.ministry(MINISTRY_ID));
   });
 
   it('reports a rejected campus save instead of leaving the form silent', () => {
@@ -258,7 +262,7 @@ describe('ChurchDetailComponent', () => {
 
     component.addCampus();
     controller
-      .expectOne(DirectoryApi.churchCampuses(CHURCH_ID))
+      .expectOne(DIRECTORY_API.churchCampuses(CHURCH_ID))
       .flush(rejection, { status: HttpStatusCode.BadRequest, statusText: newText() });
 
     expect(component.curationError()).toContain(rejection);
@@ -271,8 +275,8 @@ describe('ChurchDetailComponent', () => {
 
     component.addCampus();
 
-    const req = controller.expectOne(DirectoryApi.churchCampuses(CHURCH_ID));
-    expect(req.request.method).toBe(HttpMethods.post);
+    const req = controller.expectOne(DIRECTORY_API.churchCampuses(CHURCH_ID));
+    expect(req.request.method).toBe(HTTP_METHODS.post);
     expect(req.request.body.name).toBe(campus.name);
     req.flush({ id: newId() });
   });
@@ -284,13 +288,48 @@ describe('ChurchDetailComponent', () => {
 
   it('addCampus coerces blank coordinates to 0 in the posted body', () => {
     component.church.set({ id: CHURCH_ID } as never);
-    component.campusForm.setValue({ ...newCampusForm(), street: '', latitude: null, longitude: null });
+    component.campusForm.setValue({ ...newCampusForm(), street: null, latitude: null, longitude: null });
 
     component.addCampus();
 
-    const req = controller.expectOne(DirectoryApi.churchCampuses(CHURCH_ID));
-    expect(req.request.body.latitude).toBe(0);
-    expect(req.request.body.longitude).toBe(0);
+    const req = controller.expectOne(DIRECTORY_API.churchCampuses(CHURCH_ID));
+    expect(req.request.body.latitude).toBe(UNGEOCODED_COORDINATE);
+    expect(req.request.body.longitude).toBe(UNGEOCODED_COORDINATE);
+    req.flush({ id: newId() });
+  });
+
+  it('addSchedule sends no description for one that was typed and cleared', () => {
+    const { hours, minutes } = newTimeOfDay();
+    const dayOfWeek = newMemberOf(DAYS_OF_WEEK).value;
+    component.church.set({ id: CHURCH_ID } as never);
+    component.scheduleForm.setValue({ dayOfWeek, startTime: `${hours}:${minutes}`, description: clearedFieldValue() });
+
+    component.addSchedule();
+
+    const req = controller.expectOne(DIRECTORY_API.churchSchedules(CHURCH_ID));
+    expect(req.request.body.description).toBeNull();
+    req.flush({ id: newId() });
+  });
+
+  it('addMinistry sends no description for one that was typed and cleared', () => {
+    component.church.set({ id: CHURCH_ID } as never);
+    component['ministryForm'].setValue({ name: newDisplayName(), description: clearedFieldValue() });
+
+    component['addMinistry']();
+
+    const req = controller.expectOne(DIRECTORY_API.churchMinistries(CHURCH_ID));
+    expect(req.request.body.description).toBeNull();
+    req.flush({ id: newId() });
+  });
+
+  it('addCampus sends no street for one that was typed and cleared', () => {
+    component.church.set({ id: CHURCH_ID } as never);
+    component.campusForm.setValue({ ...newCampusForm(), street: clearedFieldValue() });
+
+    component.addCampus();
+
+    const req = controller.expectOne(DIRECTORY_API.churchCampuses(CHURCH_ID));
+    expect(req.request.body.street).toBeNull();
     req.flush({ id: newId() });
   });
 
@@ -303,7 +342,7 @@ describe('ChurchDetailComponent', () => {
 
     component.loadChurch();
 
-    const req = controller.expectOne(DirectoryApi.church(missingSlug));
+    const req = controller.expectOne(DIRECTORY_API.church(missingSlug));
     req.flush(newText(), { status: HttpStatusCode.NotFound, statusText: newText() });
 
     expect(component.error()).toBe(CHURCH_NOT_FOUND);

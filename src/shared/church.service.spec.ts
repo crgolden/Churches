@@ -1,25 +1,27 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { newCount, newText, randomIntBetween } from '@crgolden/modules/testing';
+import { newCount, newLatitude, newLongitude, newMemberOf, newText } from '@crgolden/modules/testing';
 import { firstValueFrom } from 'rxjs';
 import { ChurchApiService } from './church.service';
-import { DEFAULT_PAGE_SIZE, DirectoryApi, SearchParamNames } from './directory-api';
+import { DEFAULT_PAGE_SIZE, DIRECTORY_API, FIRST_PAGE, SEARCH_PARAM_NAMES } from './directory-api';
 import { DAYS_OF_WEEK, WORSHIP_STYLES, type Denomination } from './models';
-import { HttpMethods } from '../bff/http-headers';
+import { HTTP_METHODS } from '../bff/http-headers';
+
+const NO_RESULTS = 0;
 
 const OPTIONAL_SEARCH_PARAMS = [
-  SearchParamNames.q,
-  SearchParamNames.lat,
-  SearchParamNames.lng,
-  SearchParamNames.radiusMiles,
-  SearchParamNames.state,
-  SearchParamNames.denominationId,
-  SearchParamNames.worshipStyle,
-  SearchParamNames.wheelchairAccessible,
-  SearchParamNames.dayOfWeek,
-  SearchParamNames.startTimeBefore,
-  SearchParamNames.startTimeAfter,
+  SEARCH_PARAM_NAMES.q,
+  SEARCH_PARAM_NAMES.lat,
+  SEARCH_PARAM_NAMES.lng,
+  SEARCH_PARAM_NAMES.radiusMiles,
+  SEARCH_PARAM_NAMES.state,
+  SEARCH_PARAM_NAMES.denominationId,
+  SEARCH_PARAM_NAMES.worshipStyle,
+  SEARCH_PARAM_NAMES.wheelchairAccessible,
+  SEARCH_PARAM_NAMES.dayOfWeek,
+  SEARCH_PARAM_NAMES.startTimeBefore,
+  SEARCH_PARAM_NAMES.startTimeAfter,
 ];
 
 describe('ChurchApiService', () => {
@@ -39,7 +41,7 @@ describe('ChurchApiService', () => {
   it('getDenominations hits the denominations route and emits its response', async () => {
     const denominations: Denomination[] = [{ id: crypto.randomUUID(), name: newText() }];
     const emitted = firstValueFrom(service.getDenominations());
-    controller.expectOne(DirectoryApi.denominations).flush(denominations);
+    controller.expectOne(DIRECTORY_API.denominations).flush(denominations);
     expect(await emitted).toEqual(denominations);
   });
 
@@ -47,43 +49,43 @@ describe('ChurchApiService', () => {
     const page = newCount() + 1;
     const pageSize = newCount();
     service.getChurches(page, pageSize).subscribe();
-    const req = controller.expectOne(r => r.url === DirectoryApi.churches);
-    expect(req.request.params.get(SearchParamNames.page)).toBe(String(page));
-    req.flush({ items: [], totalCount: 0, page, pageSize });
+    const req = controller.expectOne(r => r.url === DIRECTORY_API.churches);
+    expect(req.request.params.get(SEARCH_PARAM_NAMES.page)).toBe(String(page));
+    req.flush({ items: [], totalCount: NO_RESULTS, page, pageSize });
   });
 
   it('getChurchBySlug hits the church route for that slug and emits its response', async () => {
     const slug = crypto.randomUUID();
     const church = { id: crypto.randomUUID(), slug };
     const emitted = firstValueFrom(service.getChurchBySlug(slug));
-    controller.expectOne(DirectoryApi.church(slug)).flush(church);
+    controller.expectOne(DIRECTORY_API.church(slug)).flush(church);
     expect(await emitted).toEqual(church);
   });
 
   it.each(OPTIONAL_SEARCH_PARAMS)('search with no optional params omits %s', name => {
-    service.search({ page: 1, pageSize: DEFAULT_PAGE_SIZE }).subscribe();
-    const req = controller.expectOne(r => r.url === DirectoryApi.search);
+    service.search({ page: FIRST_PAGE, pageSize: DEFAULT_PAGE_SIZE }).subscribe();
+    const req = controller.expectOne(r => r.url === DIRECTORY_API.search);
     expect(req.request.params.has(name)).toBe(false);
-    req.flush({ items: [], totalCount: 0, page: 1, pageSize: DEFAULT_PAGE_SIZE });
+    req.flush({ items: [], totalCount: NO_RESULTS, page: FIRST_PAGE, pageSize: DEFAULT_PAGE_SIZE });
   });
 
   it('search with no optional params still sends page', () => {
     const page = newCount();
     service.search({ page, pageSize: DEFAULT_PAGE_SIZE }).subscribe();
-    const req = controller.expectOne(r => r.url === DirectoryApi.search);
-    expect(req.request.params.get(SearchParamNames.page)).toBe(String(page));
-    req.flush({ items: [], totalCount: 0, page, pageSize: DEFAULT_PAGE_SIZE });
+    const req = controller.expectOne(r => r.url === DIRECTORY_API.search);
+    expect(req.request.params.get(SEARCH_PARAM_NAMES.page)).toBe(String(page));
+    req.flush({ items: [], totalCount: NO_RESULTS, page, pageSize: DEFAULT_PAGE_SIZE });
   });
 
   it('search with all optional params sends all params', () => {
     const q = crypto.randomUUID();
-    const lat = randomIntBetween(-89, 90);
-    const lng = randomIntBetween(-179, 180);
+    const lat = newLatitude();
+    const lng = newLongitude();
     const radiusMiles = newCount();
     const state = crypto.randomUUID();
     const denominationId = crypto.randomUUID();
-    const worshipStyle = WORSHIP_STYLES[randomIntBetween(0, WORSHIP_STYLES.length)].value;
-    const dayOfWeek = DAYS_OF_WEEK[randomIntBetween(0, DAYS_OF_WEEK.length)].value;
+    const worshipStyle = newMemberOf(WORSHIP_STYLES).value;
+    const dayOfWeek = newMemberOf(DAYS_OF_WEEK).value;
     const pageSize = newCount();
     const startTimeAfter = crypto.randomUUID();
     const startTimeBefore = crypto.randomUUID();
@@ -100,60 +102,60 @@ describe('ChurchApiService', () => {
         dayOfWeek,
         startTimeAfter,
         startTimeBefore,
-        page: 1,
+        page: FIRST_PAGE,
         pageSize,
       })
       .subscribe();
-    const req = controller.expectOne(r => r.url === DirectoryApi.search);
-    expect(req.request.params.get(SearchParamNames.q)).toBe(q);
-    expect(req.request.params.get(SearchParamNames.lat)).toBe(String(lat));
-    expect(req.request.params.get(SearchParamNames.lng)).toBe(String(lng));
-    expect(req.request.params.get(SearchParamNames.radiusMiles)).toBe(String(radiusMiles));
-    expect(req.request.params.get(SearchParamNames.state)).toBe(state);
-    expect(req.request.params.get(SearchParamNames.denominationId)).toBe(denominationId);
-    expect(req.request.params.get(SearchParamNames.worshipStyle)).toBe(String(worshipStyle));
-    expect(req.request.params.get(SearchParamNames.wheelchairAccessible)).toBe(String(true));
-    expect(req.request.params.get(SearchParamNames.dayOfWeek)).toBe(String(dayOfWeek));
-    expect(req.request.params.get(SearchParamNames.startTimeAfter)).toBe(startTimeAfter);
-    expect(req.request.params.get(SearchParamNames.startTimeBefore)).toBe(startTimeBefore);
-    req.flush({ items: [], totalCount: 0, page: 1, pageSize });
+    const req = controller.expectOne(r => r.url === DIRECTORY_API.search);
+    expect(req.request.params.get(SEARCH_PARAM_NAMES.q)).toBe(q);
+    expect(req.request.params.get(SEARCH_PARAM_NAMES.lat)).toBe(String(lat));
+    expect(req.request.params.get(SEARCH_PARAM_NAMES.lng)).toBe(String(lng));
+    expect(req.request.params.get(SEARCH_PARAM_NAMES.radiusMiles)).toBe(String(radiusMiles));
+    expect(req.request.params.get(SEARCH_PARAM_NAMES.state)).toBe(state);
+    expect(req.request.params.get(SEARCH_PARAM_NAMES.denominationId)).toBe(denominationId);
+    expect(req.request.params.get(SEARCH_PARAM_NAMES.worshipStyle)).toBe(String(worshipStyle));
+    expect(req.request.params.get(SEARCH_PARAM_NAMES.wheelchairAccessible)).toBe(String(true));
+    expect(req.request.params.get(SEARCH_PARAM_NAMES.dayOfWeek)).toBe(String(dayOfWeek));
+    expect(req.request.params.get(SEARCH_PARAM_NAMES.startTimeAfter)).toBe(startTimeAfter);
+    expect(req.request.params.get(SEARCH_PARAM_NAMES.startTimeBefore)).toBe(startTimeBefore);
+    req.flush({ items: [], totalCount: NO_RESULTS, page: FIRST_PAGE, pageSize });
   });
 
   it('getCorrections without status omits status param', () => {
     service.getCorrections().subscribe();
-    const req = controller.expectOne(r => r.url === DirectoryApi.corrections);
-    expect(req.request.params.has(SearchParamNames.status)).toBe(false);
-    req.flush({ items: [], totalCount: 0, page: 1, pageSize: DEFAULT_PAGE_SIZE });
+    const req = controller.expectOne(r => r.url === DIRECTORY_API.corrections);
+    expect(req.request.params.has(SEARCH_PARAM_NAMES.status)).toBe(false);
+    req.flush({ items: [], totalCount: NO_RESULTS, page: FIRST_PAGE, pageSize: DEFAULT_PAGE_SIZE });
   });
 
   it('getCorrections with status includes status param', () => {
     const status = newCount();
     service.getCorrections(status).subscribe();
-    const req = controller.expectOne(r => r.url === DirectoryApi.corrections);
-    expect(req.request.params.get(SearchParamNames.status)).toBe(String(status));
-    req.flush({ items: [], totalCount: 0, page: 1, pageSize: DEFAULT_PAGE_SIZE });
+    const req = controller.expectOne(r => r.url === DIRECTORY_API.corrections);
+    expect(req.request.params.get(SEARCH_PARAM_NAMES.status)).toBe(String(status));
+    req.flush({ items: [], totalCount: NO_RESULTS, page: FIRST_PAGE, pageSize: DEFAULT_PAGE_SIZE });
   });
 
   it('submitCorrection posts to the corrections route', () => {
     service.submitCorrection(crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID()).subscribe();
-    const req = controller.expectOne(DirectoryApi.corrections);
-    expect(req.request.method).toBe(HttpMethods.post);
+    const req = controller.expectOne(DIRECTORY_API.corrections);
+    expect(req.request.method).toBe(HTTP_METHODS.post);
     req.flush({ id: crypto.randomUUID() });
   });
 
   it('approveCorrection patches the approve route for that correction', () => {
     const id = crypto.randomUUID();
     service.approveCorrection(id).subscribe();
-    const req = controller.expectOne(DirectoryApi.approveCorrection(id));
-    expect(req.request.method).toBe(HttpMethods.patch);
+    const req = controller.expectOne(DIRECTORY_API.approveCorrection(id));
+    expect(req.request.method).toBe(HTTP_METHODS.patch);
     req.flush(null);
   });
 
   it('rejectCorrection patches the reject route for that correction', () => {
     const id = crypto.randomUUID();
     service.rejectCorrection(id).subscribe();
-    const req = controller.expectOne(DirectoryApi.rejectCorrection(id));
-    expect(req.request.method).toBe(HttpMethods.patch);
+    const req = controller.expectOne(DIRECTORY_API.rejectCorrection(id));
+    expect(req.request.method).toBe(HTTP_METHODS.patch);
     req.flush(null);
   });
 });

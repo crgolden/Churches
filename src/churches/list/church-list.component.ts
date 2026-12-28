@@ -9,36 +9,47 @@ import {
 } from '@crgolden/modules/primitives';
 import { SearchContextService } from '../../shared/search-context.service';
 import { SeoService } from '../../shared/seo.service';
-import { PageTitles, pageTitle } from '../../shared/page-title';
-import { CHURCHES_URL, RouteDataKeys } from '../../app/app-paths';
+import { PAGE_TITLES, pageTitle } from '../../shared/page-title';
+import { CHURCHES_URL, ROUTE_DATA_KEYS } from '../../app/app-paths';
 import { ChurchMapComponent } from '../map/church-map.component';
 import { SearchPagedResult, WORSHIP_STYLES } from '../../shared/models';
-import { DEFAULT_PAGE_SIZE, SearchParamNames } from '../../shared/directory-api';
-import { AriaRoles } from '../../shared/aria-roles';
+import { DEFAULT_PAGE_SIZE, SEARCH_PARAM_NAMES } from '../../shared/directory-api';
+import { ARIA_ROLES } from '../../shared/aria-roles';
 import { churchDistanceId, churchNameId, pageNumberId } from './church-list-ids';
-import { environment } from '../../environments/environment';
+import { ENVIRONMENT } from '../../environments/environment';
 
-export const ChurchListViews = {
+export const CHURCH_LIST_VIEWS = {
   grid: 'grid',
   list: 'list',
   map: 'map',
 } as const;
 
-type ViewMode = (typeof ChurchListViews)[keyof typeof ChurchListViews];
+type ViewMode = (typeof CHURCH_LIST_VIEWS)[keyof typeof CHURCH_LIST_VIEWS];
 
 export const CHURCH_LIST_VIEW_PARAMETER = 'view';
 
-export const ChurchListSorts = {
+export const CHURCH_LIST_SORTS = {
   relevance: 'relevance',
   name: 'name',
   distance: 'distance',
 } as const;
 
-export const PAGE_WINDOW = 5;
+const PAGES_EACH_SIDE = 2;
+
+export const PAGE_WINDOW = PAGES_EACH_SIDE * 2 + 1;
 
 export function pageLinkLabel(page: number): string {
   return `Page ${page}`;
 }
+
+const KEEP_QUERY_PARAMETERS = 'merge';
+
+const PAGE_DESCRIPTION =
+  'Search thousands of U.S. churches by location, worship style, denomination, and more.';
+
+const LOAD_RESULTS_FAILED = 'Failed to load results. Please try again.';
+
+const TEMPLATE_URL = './church-list.component.html';
 
 @Component({
   selector: 'app-church-list',
@@ -51,11 +62,11 @@ export function pageLinkLabel(page: number): string {
     PageContainerDirective,
     PageSectionDirective,
   ],
-  templateUrl: './church-list.component.html',
+  templateUrl: TEMPLATE_URL,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChurchListComponent implements OnInit {
-  protected readonly ariaRoles = AriaRoles;
+  protected readonly ariaRoles = ARIA_ROLES;
 
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -70,14 +81,14 @@ export class ChurchListComponent implements OnInit {
   public readonly q = signal<string | null>(null);
   protected readonly hasGeo = signal(false);
   protected readonly worshipStyles = WORSHIP_STYLES;
-  protected readonly views = ChurchListViews;
-  protected readonly sorts = ChurchListSorts;
-  protected readonly pageSizeOptions = environment.pageSizeOptions;
+  protected readonly views = CHURCH_LIST_VIEWS;
+  protected readonly sorts = CHURCH_LIST_SORTS;
+  protected readonly pageSizeOptions = ENVIRONMENT.pageSizeOptions;
   protected readonly pageLinkLabel = pageLinkLabel;
   protected readonly churchNameId = churchNameId;
   protected readonly churchDistanceId = churchDistanceId;
   protected readonly pageNumberId = pageNumberId;
-  public readonly view = signal<ViewMode>(ChurchListViews.grid);
+  public readonly view = signal<ViewMode>(CHURCH_LIST_VIEWS.grid);
 
   protected readonly servedPage = computed(() => this.results()?.page ?? this.page());
 
@@ -104,7 +115,7 @@ export class ChurchListComponent implements OnInit {
   public readonly pageWindow = computed(() => {
     const total = this.totalPages();
     const current = Math.min(Math.max(1, this.servedPage()), total);
-    let start = Math.max(1, current - Math.floor(PAGE_WINDOW / 2));
+    let start = Math.max(1, current - PAGES_EACH_SIDE);
     const end = Math.min(total, start + PAGE_WINDOW - 1);
     start = Math.max(1, end - PAGE_WINDOW + 1);
     const pages: number[] = [];
@@ -121,8 +132,8 @@ export class ChurchListComponent implements OnInit {
   public changePageSize(size: number): void {
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParamsHandling: 'merge',
-      queryParams: { [SearchParamNames.pageSize]: size, [SearchParamNames.page]: 1 },
+      queryParamsHandling: KEEP_QUERY_PARAMETERS,
+      queryParams: { [SEARCH_PARAM_NAMES.pageSize]: size, [SEARCH_PARAM_NAMES.page]: 1 },
     });
   }
 
@@ -133,31 +144,31 @@ export class ChurchListComponent implements OnInit {
   public changeSort(value: string): void {
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParamsHandling: 'merge',
-      queryParams: { [SearchParamNames.sort]: value, [SearchParamNames.page]: 1 },
+      queryParamsHandling: KEEP_QUERY_PARAMETERS,
+      queryParams: { [SEARCH_PARAM_NAMES.sort]: value, [SEARCH_PARAM_NAMES.page]: 1 },
     });
   }
 
   ngOnInit(): void {
     this.seo.setPage(
-      pageTitle(PageTitles.browseChurches),
-      'Search thousands of U.S. churches by location, worship style, denomination, and more.',
+      pageTitle(PAGE_TITLES.browseChurches),
+      PAGE_DESCRIPTION,
       CHURCHES_URL,
     );
     this.route.queryParams.subscribe(params => {
       this.searchContext.remember(params);
-      this.page.set(+(params[SearchParamNames.page] ?? 1));
-      this.pageSize.set(+(params[SearchParamNames.pageSize] ?? DEFAULT_PAGE_SIZE));
-      const sort: unknown = params[SearchParamNames.sort];
-      const q: unknown = params[SearchParamNames.q];
+      this.page.set(+(params[SEARCH_PARAM_NAMES.page] ?? 1));
+      this.pageSize.set(+(params[SEARCH_PARAM_NAMES.pageSize] ?? DEFAULT_PAGE_SIZE));
+      const sort: unknown = params[SEARCH_PARAM_NAMES.sort];
+      const q: unknown = params[SEARCH_PARAM_NAMES.q];
       this.sort.set(typeof sort === 'string' ? sort : null);
       this.q.set(typeof q === 'string' ? q : null);
-      this.hasGeo.set(params[SearchParamNames.lat] != null && params[SearchParamNames.lng] != null);
-      this.view.set(String(params[CHURCH_LIST_VIEW_PARAMETER] ?? ChurchListViews.grid) as ViewMode);
+      this.hasGeo.set(params[SEARCH_PARAM_NAMES.lat] != null && params[SEARCH_PARAM_NAMES.lng] != null);
+      this.view.set(String(params[CHURCH_LIST_VIEW_PARAMETER] ?? CHURCH_LIST_VIEWS.grid) as ViewMode);
     });
     this.route.data.subscribe(data => {
-      const resolved = (data[RouteDataKeys.results] ?? null) as SearchPagedResult | null;
-      this.error.set(resolved === null ? 'Failed to load results. Please try again.' : null);
+      const resolved = (data[ROUTE_DATA_KEYS.results] ?? null) as SearchPagedResult | null;
+      this.error.set(resolved === null ? LOAD_RESULTS_FAILED : null);
       this.results.set(resolved);
     });
   }

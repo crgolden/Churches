@@ -3,10 +3,12 @@ import { RouterLink } from '@angular/router';
 import { ButtonGhostDirective, ButtonPrimarySmallDirective, PageContainerDirective } from '@crgolden/modules/primitives';
 import { AuthService } from '../../auth/auth.service';
 
+const TEMPLATE_URL = './nav.component.html';
+
 @Component({
   selector: 'app-nav',
   imports: [RouterLink, ButtonGhostDirective, ButtonPrimarySmallDirective, PageContainerDirective],
-  templateUrl: './nav.component.html',
+  templateUrl: TEMPLATE_URL,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NavComponent {

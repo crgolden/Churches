@@ -1,4 +1,4 @@
-export const environment = {
+export const ENVIRONMENT = {
   production: true,
   allowedHosts: ['localhost'],
   mapTileUrlTemplate: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',

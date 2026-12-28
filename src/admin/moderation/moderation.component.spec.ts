@@ -3,12 +3,16 @@ import { ActivatedRoute, provideRouter } from '@angular/router';
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { Observable, of, throwError } from 'rxjs';
 import { newCount } from '@crgolden/modules/testing';
-import { ModerationComponent } from './moderation.component';
-import { DEFAULT_PAGE_SIZE, SearchParamNames } from '../../shared/directory-api';
+import { LOAD_CORRECTIONS_FAILED, ModerationComponent } from './moderation.component';
+import { DEFAULT_PAGE_SIZE, FIRST_PAGE, SEARCH_PARAM_NAMES } from '../../shared/directory-api';
 import { ChurchApiService } from '../../shared/church.service';
 import { MERGE_FIELD, PagedResult, UserCorrection } from '../../shared/models';
 import { churchUrl } from '../../app/app-paths';
-import { LOAD_CORRECTIONS_FAILED } from './moderation.component';
+import { PENDING_STATUS } from './moderation.resolver';
+
+const NO_REFETCHES = 0;
+
+const SINGLE_REFETCH = 1;
 
 function newCorrection(field: string = crypto.randomUUID()): UserCorrection {
   return {
@@ -18,7 +22,7 @@ function newCorrection(field: string = crypto.randomUUID()): UserCorrection {
     field,
     oldValue: crypto.randomUUID(),
     newValue: crypto.randomUUID(),
-    status: 0,
+    status: PENDING_STATUS,
     reviewedBy: null,
     reviewedAt: null,
     createdAt: new Date().toISOString(),
@@ -33,7 +37,7 @@ function newMergeCorrection(): UserCorrection {
   return { ...newCorrection(MERGE_FIELD), newValue: crypto.randomUUID() };
 }
 
-function pageOf(items: UserCorrection[], totalCount = items.length, page = 1, pageSize = DEFAULT_PAGE_SIZE): PagedResult<UserCorrection> {
+function pageOf(items: UserCorrection[], totalCount = items.length, page = FIRST_PAGE, pageSize = DEFAULT_PAGE_SIZE): PagedResult<UserCorrection> {
   return { items, totalCount, page, pageSize };
 }
 
@@ -47,7 +51,7 @@ interface Harness {
 function createHarness(resolved: PagedResult<UserCorrection> | null, approvalRefusal?: string): Harness {
   const harness: Harness = {
     fixture: undefined as unknown as ComponentFixture<ModerationComponent>,
-    refetches: 0,
+    refetches: NO_REFETCHES,
     approved: [],
     rejected: [],
   };
@@ -99,7 +103,7 @@ describe('ModerationComponent', () => {
 
     const harness = createHarness(pageOf([correction]));
 
-    expect(harness.refetches).toBe(0);
+    expect(harness.refetches).toBe(NO_REFETCHES);
     expect(harness.fixture.nativeElement.querySelector('#correction-new-value-0').textContent).toContain(
       correction.newValue,
     );
@@ -112,7 +116,7 @@ describe('ModerationComponent', () => {
     click(harness, '#btn-approve-0');
 
     expect(harness.approved).toEqual([{ id: correction.id, survivingId: undefined }]);
-    expect(harness.refetches).toBe(1);
+    expect(harness.refetches).toBe(SINGLE_REFETCH);
   });
 
   it('names both churches in a merge row rather than showing the target as an id', () => {
@@ -163,7 +167,7 @@ describe('ModerationComponent', () => {
 
     const next = harness.fixture.nativeElement.querySelector('#btn-next-corrections') as HTMLElement;
     expect(next).toBeInstanceOf(HTMLAnchorElement);
-    expect(next.getAttribute('href')).toContain(`${SearchParamNames.page}=${firstPage + 1}`);
+    expect(next.getAttribute('href')).toContain(`${SEARCH_PARAM_NAMES.page}=${firstPage + 1}`);
     expect(harness.fixture.nativeElement.querySelector('#btn-prev-corrections')).toBeNull();
   });
 
@@ -184,13 +188,13 @@ describe('ModerationComponent', () => {
     click(harness, '#btn-reject-0');
 
     expect(harness.rejected).toEqual([correction.id]);
-    expect(harness.refetches).toBe(1);
+    expect(harness.refetches).toBe(SINGLE_REFETCH);
   });
 
   it('reports the failure when the resolver could not load the queue', () => {
     const harness = createHarness(null);
 
     expect(harness.fixture.nativeElement.textContent).toContain(LOAD_CORRECTIONS_FAILED);
-    expect(harness.refetches).toBe(0);
+    expect(harness.refetches).toBe(NO_REFETCHES);
   });
 });

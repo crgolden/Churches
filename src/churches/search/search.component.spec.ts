@@ -1,28 +1,22 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { LOCALE_ID } from '@angular/core';
 import {
-  digitToken,
+  newBlankText,
   newCountCeiling,
+  newDigits,
+  newLatitude,
+  newLongitude,
   newMemberOf,
   newText,
   newTokenOtherThan,
-  randomIntBetween,
 } from '@crgolden/modules/testing';
 import { LOCATION_FAILED_MESSAGE, LOCATION_UNAVAILABLE_MESSAGE, SearchComponent } from './search.component';
 import { CHURCHES_URL } from '../../app/app-paths';
 import { DAYS_OF_WEEK, US_STATES, WORSHIP_STYLES } from '../../shared/models';
-import { SearchParamNames } from '../../shared/directory-api';
+import { SEARCH_PARAM_NAMES } from '../../shared/directory-api';
 
 function pickState(): { code: string; name: string } {
   return newMemberOf(US_STATES);
-}
-
-function newLatitude(): number {
-  return randomIntBetween(-89, 90);
-}
-
-function newLongitude(): number {
-  return randomIntBetween(-179, 180);
 }
 
 function newUnrecognizedStateText(): string {
@@ -33,7 +27,7 @@ import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ChurchApiService } from '../../shared/church.service';
 import { of } from 'rxjs';
-import { AriaRoles } from '../../shared/aria-roles';
+import { ARIA_ROLES } from '../../shared/aria-roles';
 
 describe('SearchComponent', () => {
   let component: SearchComponent;
@@ -99,7 +93,7 @@ describe('SearchComponent', () => {
     const beforeTheError = fixture.nativeElement.querySelector(
       '#search-state-error-announcement',
     ) as HTMLElement;
-    expect(beforeTheError.getAttribute('role')).toBe(AriaRoles.status);
+    expect(beforeTheError.getAttribute('role')).toBe(ARIA_ROLES.status);
     expect(beforeTheError.hidden).toBe(false);
     expect(beforeTheError.textContent?.trim()).toHaveLength(0);
     expect(fixture.nativeElement.querySelector('#search-state-error')).toBeNull();
@@ -182,7 +176,7 @@ describe('SearchComponent', () => {
     component.dayOfWeek.set(dayOfWeek);
     component.search();
     expect(spy).toHaveBeenCalledWith([CHURCHES_URL], {
-      queryParams: expect.objectContaining({ [SearchParamNames.dayOfWeek]: String(dayOfWeek) }),
+      queryParams: expect.objectContaining({ [SEARCH_PARAM_NAMES.dayOfWeek]: String(dayOfWeek) }),
     });
   });
 
@@ -206,7 +200,7 @@ describe('SearchComponent', () => {
     component.lng.set(longitude);
     component.search();
     expect(spy).toHaveBeenCalledWith([CHURCHES_URL], {
-      queryParams: expect.objectContaining({ [SearchParamNames.lat]: String(latitude), [SearchParamNames.lng]: String(longitude) }),
+      queryParams: expect.objectContaining({ [SEARCH_PARAM_NAMES.lat]: String(latitude), [SEARCH_PARAM_NAMES.lng]: String(longitude) }),
     });
   });
 
@@ -215,7 +209,7 @@ describe('SearchComponent', () => {
     component.lat.set(newLatitude());
     component.search();
     const [, opts] = spy.mock.calls[0];
-    expect((opts as { queryParams: Record<string, string> }).queryParams[SearchParamNames.lat]).toBeUndefined();
+    expect((opts as { queryParams: Record<string, string> }).queryParams[SEARCH_PARAM_NAMES.lat]).toBeUndefined();
   });
 
   it('useLocation does nothing when geolocation is unavailable', () => {
@@ -299,11 +293,10 @@ describe('SearchComponent', () => {
     expect(component.resolveStateCode(state.name.toUpperCase())).toBe(state.code);
   });
 
-  it('resolveStateCode returns null for empty or unrecognizable input', () => {
-    expect(component.resolveStateCode('')).toBeNull();
-    expect(component.resolveStateCode('   ')).toBeNull();
+  it('resolveStateCode returns null for blank or unrecognizable input', () => {
+    expect(component.resolveStateCode(newBlankText())).toBeNull();
     expect(component.resolveStateCode(newUnrecognizedStateText())).toBeNull();
-    expect(component.resolveStateCode(digitToken(randomIntBetween(2, 6)))).toBeNull();
+    expect(component.resolveStateCode(newDigits())).toBeNull();
   });
 
   it('commitState snaps a typed state name to its 2-letter code', () => {

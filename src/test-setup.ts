@@ -1,27 +1,12 @@
 import { getTestBed } from '@angular/core/testing';
 import { BrowserTestingModule, platformBrowserTesting } from '@angular/platform-browser/testing';
 import { ɵresolveComponentResources as resolveComponentResources } from '@angular/core';
-import { readFileSync, readdirSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { resolve } from 'node:path';
+import { readComponentResources } from './test-setup-resources.io';
 
-const srcDir = resolve(process.cwd(), 'src');
+const SOURCE_FOLDER = 'src';
 
-function buildResourceMap(dir: string, map = new Map<string, string>()): Map<string, string> {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const fullPath = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      buildResourceMap(fullPath, map);
-    } else if (entry.name.endsWith('.html') || entry.name.endsWith('.css')) {
-      if (map.has(entry.name)) {
-        throw new Error(`Two component resources are named '${entry.name}', so a templateUrl cannot say which one it means.`);
-      }
-      map.set(entry.name, readFileSync(fullPath, { encoding: 'utf-8' }));
-    }
-  }
-  return map;
-}
-
-const resourceMap = buildResourceMap(srcDir);
+const resourceMap = readComponentResources(resolve(process.cwd(), SOURCE_FOLDER));
 
 const resourceResolver = (url: string): Promise<{ text(): Promise<string> }> => {
   const filename = url.split('/').pop()?.split('\\').pop() ?? url;

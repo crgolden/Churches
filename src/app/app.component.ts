@@ -3,10 +3,12 @@ import { RouterOutlet } from '@angular/router';
 import { NavComponent } from './nav/nav.component';
 import { FooterComponent } from './footer/footer.component';
 
+const TEMPLATE_URL = './app.component.html';
+
 @Component({
   selector: 'app-root',
   imports: [RouterOutlet, NavComponent, FooterComponent],
-  templateUrl: './app.component.html',
+  templateUrl: TEMPLATE_URL,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AppComponent {}

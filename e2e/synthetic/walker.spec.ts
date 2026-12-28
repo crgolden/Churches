@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { churchesActions } from './actions';
 import walkerSettings from './walker-settings.json';
 import { HOME_URL, MODERATION_URL } from '../../src/app/app-paths';
-import { BffPaths, RETURN_URL_QUERY_PARAMETER } from '../../src/shared/bff-contract';
+import { BFF_PATHS, RETURN_URL_QUERY_PARAMETER } from '../../src/shared/bff-contract';
 
 test.describe('Synthetic walker', () => {
   for (const { slot, role, moderates } of walkerSettings.journeys) {
@@ -12,7 +12,7 @@ test.describe('Synthetic walker', () => {
       const steps = resolveStepBudget(walkerSettings.stepBudget);
       await loginWithPasskey(page, {
         slot: toCredentialSlot(slot),
-        loginPath: BffPaths.login,
+        loginPath: BFF_PATHS.login,
         returnParam: RETURN_URL_QUERY_PARAMETER,
         returnPath: HOME_URL,
       });

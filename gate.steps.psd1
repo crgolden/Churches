@@ -18,7 +18,7 @@
             Tier   = 'Fast'
             Run    = @('npm', 'run', 'lint')
             Needs  = @('Install npm dependencies')
-            Inputs = @('src/*', '*.ts', '*.mts', '*.js', '*.mjs', '*.cjs', 'eslint-sonar.rules.json', 'angular.json', 'tsconfig*.json', 'package.json', 'package-lock.json')
+            Inputs = @('src/*', '*.ts', '*.mts', '*.js', '*.mjs', '*.cjs', 'eslint-sonar.rules.json', 'source-files.json', 'angular.json', 'tsconfig*.json', 'package.json', 'package-lock.json')
         }
         @{
             Name   = 'Type-check E2E specs'

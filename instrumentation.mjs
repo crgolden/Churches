@@ -16,16 +16,25 @@ import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-grpc';
 import { OTLPMetricExporter } from '@opentelemetry/exporter-metrics-otlp-grpc';
 import { OTLPLogExporter } from '@opentelemetry/exporter-logs-otlp-grpc';
 
-const alloyEndpoint = process.env.AlloyEndpoint;
-const serviceName = process.env.WEBSITE_SITE_NAME ?? 'crgolden-churches';
-const serviceVersion = process.env.ServiceVersion ?? '1.0.0';
+const DEFAULT_SERVICE_NAME = 'crgolden-churches';
+const DEFAULT_SERVICE_VERSION = '1.0.0';
+const DEFAULT_DEPLOYMENT_ENVIRONMENT = 'development';
+const PRODUCTION_ENVIRONMENT = 'production';
+const DEPLOYMENT_ENVIRONMENT_ATTRIBUTE = 'deployment.environment';
+const METRIC_EXPORT_INTERVAL_MS = 60_000;
+const HEALTH_PATH = '/health';
+const HTTP_INSTRUMENTATION = '@opentelemetry/instrumentation-http';
+const FILE_SYSTEM_INSTRUMENTATION = '@opentelemetry/instrumentation-fs';
+
+const serviceName = process.env.WEBSITE_SITE_NAME ?? DEFAULT_SERVICE_NAME;
+const serviceVersion = process.env.ServiceVersion ?? DEFAULT_SERVICE_VERSION;
 const deploymentEnvironment = (
   process.env.DeploymentEnvironment ??
   process.env.NODE_ENV ??
-  'development'
+  DEFAULT_DEPLOYMENT_ENVIRONMENT
 ).toLowerCase();
 
-if (process.env.NODE_ENV === 'production' && (alloyEndpoint === undefined || !URL.canParse(alloyEndpoint))) {
+if (process.env.NODE_ENV === PRODUCTION_ENVIRONMENT && (process.env.AlloyEndpoint === undefined || !URL.canParse(process.env.AlloyEndpoint))) {
   throw new Error("Invalid 'AlloyEndpoint'.");
 }
 
@@ -35,22 +44,22 @@ const resource = resourceFromAttributes({
   [ATTR_SERVICE_NAME]: serviceName,
   [ATTR_SERVICE_VERSION]: serviceVersion,
   [ATTR_SERVICE_INSTANCE_ID]: randomUUID(),
-  'deployment.environment': deploymentEnvironment,
+  [DEPLOYMENT_ENVIRONMENT_ATTRIBUTE]: deploymentEnvironment,
 });
 
 const spanProcessors = [];
-if (alloyEndpoint) {
-  spanProcessors.push(new BatchSpanProcessor(new OTLPTraceExporter({ url: alloyEndpoint })));
+if (process.env.AlloyEndpoint) {
+  spanProcessors.push(new BatchSpanProcessor(new OTLPTraceExporter({ url: process.env.AlloyEndpoint })));
 }
 
 const tracerProvider = new NodeTracerProvider({ resource, spanProcessors });
 tracerProvider.register();
 
 const readers = [];
-if (alloyEndpoint) {
+if (process.env.AlloyEndpoint) {
   readers.push(new PeriodicExportingMetricReader({
-    exporter: new OTLPMetricExporter({ url: alloyEndpoint }),
-    exportIntervalMillis: 60000,
+    exporter: new OTLPMetricExporter({ url: process.env.AlloyEndpoint }),
+    exportIntervalMillis: METRIC_EXPORT_INTERVAL_MS,
   }));
 }
 
@@ -58,24 +67,24 @@ const meterProvider = new MeterProvider({ resource, readers });
 metrics.setGlobalMeterProvider(meterProvider);
 
 const logProcessors = [];
-if (alloyEndpoint) {
-  logProcessors.push(new BatchLogRecordProcessor(new OTLPLogExporter({ url: alloyEndpoint })));
+if (process.env.AlloyEndpoint) {
+  logProcessors.push(new BatchLogRecordProcessor(new OTLPLogExporter({ url: process.env.AlloyEndpoint })));
 }
 
 const loggerProvider = new LoggerProvider({ resource, processors: logProcessors });
 logs.setGlobalLoggerProvider(loggerProvider);
 
-if (alloyEndpoint) {
+if (process.env.AlloyEndpoint) {
   registerInstrumentations({
     tracerProvider,
     meterProvider,
     loggerProvider,
     instrumentations: [
       getNodeAutoInstrumentations({
-        '@opentelemetry/instrumentation-http': {
-          ignoreIncomingRequestHook: (req) => (req.url ?? '').startsWith('/health'),
+        [HTTP_INSTRUMENTATION]: {
+          ignoreIncomingRequestHook: (req) => req.url?.startsWith(HEALTH_PATH) ?? false,
         },
-        '@opentelemetry/instrumentation-fs': { enabled: false },
+        [FILE_SYSTEM_INSTRUMENTATION]: { enabled: false },
       }),
     ],
   });
@@ -90,7 +99,3 @@ async function shutdown() {
 }
 process.once('SIGTERM', () => void shutdown());
 process.once('SIGINT', () => void shutdown());
-
-console.log(
-  `[telemetry] initialised for ${serviceName} (${deploymentEnvironment}) — OTLP:${alloyEndpoint ? 'on' : 'off'}`,
-);

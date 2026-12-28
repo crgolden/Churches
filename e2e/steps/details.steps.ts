@@ -1,10 +1,10 @@
 import { expect, type Page, type Response } from '@playwright/test';
-import { newDisplayName, newId, newMemberOf, randomIntBetween } from '@crgolden/modules/testing';
+import { newDisplayName, newHour, newId, newMemberOf, newMinuteOrSecond } from '@crgolden/modules/testing';
 import { expectLeafletStylesheetApplied, expectTileLayerMounted } from '../map-assertions.js';
 import { churchUrl } from '../../src/app/app-paths';
-import { HttpMethods } from '../../src/bff/http-headers';
+import { HTTP_METHODS } from '../../src/bff/http-headers';
 import { LOCATION_MAP_ID, LOCATION_MAP_TILES_ID } from '../../src/churches/map/map-ids';
-import { DirectoryRoutes } from '../../src/shared/directory-api';
+import { DIRECTORY_ROUTES } from '../../src/shared/directory-api';
 import { DAYS_OF_WEEK, type Ministry, type ServiceSchedule } from '../../src/shared/models';
 import { Then, When } from './fixtures.js';
 
@@ -19,16 +19,16 @@ When('I open a church page that does not exist', async ({ page }) => {
 When('I add a service time', async ({ page, ctx }) => {
   const day = newMemberOf(DAYS_OF_WEEK);
   await page.locator('#schedule-day').selectOption({ label: day.label });
-  await page.locator('#schedule-time').fill(`${randomIntBetween(10, 24)}:${randomIntBetween(10, 60)}`);
+  await page.locator('#schedule-time').fill(`${newHour()}:${newMinuteOrSecond()}`);
   await page.locator('#schedule-desc').fill(newDisplayName());
-  const created = directoryResponse(page, DirectoryRoutes.schedules, HttpMethods.post);
+  const created = directoryResponse(page, DIRECTORY_ROUTES.schedules, HTTP_METHODS.post);
   await page.locator('#add-schedule').click();
   ctx.createdId = ((await (await created).json()) as Pick<ServiceSchedule, 'id'>).id;
   await page.waitForLoadState('networkidle');
 });
 
 When("I remove that church's first service time", async ({ page }) => {
-  const deleted = directoryResponse(page, DirectoryRoutes.schedules, HttpMethods.delete);
+  const deleted = directoryResponse(page, DIRECTORY_ROUTES.schedules, HTTP_METHODS.delete);
   await page.locator('#schedule-delete-0').click();
   await page.locator('#schedule-delete-confirm-0').click();
   await deleted;
@@ -38,7 +38,7 @@ When("I remove that church's first service time", async ({ page }) => {
 When('I add a ministry', async ({ page, ctx }) => {
   await expect(page.locator('#ministry-name')).toBeVisible();
   await page.locator('#ministry-name').fill(newDisplayName());
-  const created = directoryResponse(page, DirectoryRoutes.ministries, HttpMethods.post);
+  const created = directoryResponse(page, DIRECTORY_ROUTES.ministries, HTTP_METHODS.post);
   await page.locator('#add-ministry').click();
   ctx.createdId = ((await (await created).json()) as Pick<Ministry, 'id'>).id;
   await page.waitForLoadState('networkidle');

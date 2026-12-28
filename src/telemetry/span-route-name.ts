@@ -10,9 +10,7 @@ export function routeTemplateFor(req: Request): string {
   const matched = req.route as { path?: string } | undefined;
 
   if (matched?.path) {
-    const base = req.baseUrl;
-    const path = matched.path === ROOT_ROUTE ? '' : matched.path;
-    return `${base}${path}` || ROOT_ROUTE;
+    return matched.path === ROOT_ROUTE ? req.baseUrl || ROOT_ROUTE : `${req.baseUrl}${matched.path}`;
   }
 
   if (req.baseUrl) {

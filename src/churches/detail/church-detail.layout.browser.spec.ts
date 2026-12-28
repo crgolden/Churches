@@ -3,27 +3,27 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, ActivatedRouteSnapshot, provideRouter } from '@angular/router';
-import { RouteDataKeys } from '../../app/app-paths';
+import { ROUTE_DATA_KEYS } from '../../app/app-paths';
 import {
   LARGEST_PERCENT,
   newDisplayName,
   newId,
+  newLatitude,
+  newLongitude,
   newMemberOf,
   newPercent,
   newText,
-  randomIntBetween,
 } from '@crgolden/modules/testing';
 import { CssValues } from '../../../e2e/css-constants';
 import { AuthService, type Session } from '../../auth/auth.service';
 import { LOCATION_MAP_SELECTOR, LocationMapComponent, type MapPoint } from '../map/location-map.component';
-import { BFF_USER_RELATIVE_PATH, ClaimTypes, MODERATOR_CLAIM_VALUE } from '../../shared/bff-contract';
+import { BFF_USER_RELATIVE_PATH, CLAIM_TYPES, MODERATOR_CLAIM_VALUE } from '../../shared/bff-contract';
 import { US_STATES, WORSHIP_STYLES, type Church } from '../../shared/models';
 import { resolveTestComponentResources } from '../../test-setup-resources.browser';
 import { ChurchDetailComponent } from './church-detail.component';
 
 const SUB_PIXEL_ROUNDING_TOLERANCE_PX = 1;
-const VISITOR_SESSION = null;
-const MODERATOR_SESSION: Session = [{ type: ClaimTypes.moderator, value: MODERATOR_CLAIM_VALUE }];
+const MODERATOR_SESSION: Session = [{ type: CLAIM_TYPES.moderator, value: MODERATOR_CLAIM_VALUE }];
 
 @Directive({ selector: LOCATION_MAP_SELECTOR })
 class LocationMapStubDirective {
@@ -35,8 +35,8 @@ function newMappedChurch(): Church {
     id: newId(),
     canonicalName: newDisplayName(),
     slug: newText(),
-    latitude: randomIntBetween(1, 90),
-    longitude: randomIntBetween(1, 180),
+    latitude: newLatitude(),
+    longitude: newLongitude(),
     street: newDisplayName(),
     city: newText(),
     state: newMemberOf(US_STATES).code,
@@ -65,7 +65,7 @@ function newMappedChurch(): Church {
 function routeResolving(church: Church): Pick<ActivatedRoute, 'snapshot'> {
   const snapshot = new ActivatedRouteSnapshot();
   snapshot.params = { slug: church.slug };
-  snapshot.data = { [RouteDataKeys.church]: church };
+  snapshot.data = { [ROUTE_DATA_KEYS.church]: church };
   return { snapshot };
 }
 
@@ -111,7 +111,7 @@ function present<T extends Element>(element: T | null): T {
 
 describe('ChurchDetailComponent layout in a real browser', () => {
   it('lines the Location heading up with the Contact heading', async () => {
-    await renderChurch(VISITOR_SESSION);
+    await renderChurch(null);
 
     const contactLeft = requiredElementById('church-contact-heading').getBoundingClientRect().left;
     const locationLeft = requiredElementById('church-location-heading').getBoundingClientRect().left;

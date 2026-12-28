@@ -5,7 +5,7 @@ import { provideRouter } from '@angular/router';
 import { Meta } from '@angular/platform-browser';
 import { NotFoundComponent } from './not-found.component';
 import { SeoService } from '../seo.service';
-import { MetaNames } from '../seo-contract';
+import { META_NAMES } from '../seo-contract';
 
 describe('NotFoundComponent', () => {
   let fixture: ComponentFixture<NotFoundComponent>;
@@ -50,6 +50,6 @@ describe('NotFoundComponent', () => {
 
     fixture.detectChanges();
 
-    expect(meta.getTag(`name="${MetaNames.description}"`)?.content).toBeTruthy();
+    expect(meta.getTag(`name="${META_NAMES.description}"`)?.content).toBeTruthy();
   });
 });

@@ -56,11 +56,11 @@ import {
   buildEndSessionUrl,
   fetchUserInfo,
 } from 'openid-client';
-import { BffErrors, buildBffRouter, ID_TOKEN_HINT_PARAMETER, JwtEncodings, requireCsrf } from './routes';
+import { BFF_ERRORS, buildBffRouter, ID_TOKEN_HINT_PARAMETER, JWT_ENCODINGS, requireCsrf } from './routes';
 import {
-  BffPaths,
-  BffRoutes,
-  ClaimTypes,
+  BFF_PATHS,
+  BFF_ROUTES,
+  CLAIM_TYPES,
   CSRF_HEADER,
   CSRF_HEADER_VALUE,
   MISSING_CSRF_ERROR,
@@ -107,7 +107,7 @@ function grantResponse(tokens: TokenSet, idClaims: Record<string, unknown>): nev
 }
 
 function accessTokenCarrying(claims: Record<string, unknown>): string {
-  const payload = Buffer.from(JSON.stringify(claims), JwtEncodings.text).toString(JwtEncodings.segment);
+  const payload = Buffer.from(JSON.stringify(claims), JWT_ENCODINGS.text).toString(JWT_ENCODINGS.segment);
   return `${newText()}.${payload}.${newText()}`;
 }
 
@@ -136,7 +136,7 @@ function makeReq(overrides: {
     session: makeSession(overrides.session),
     sessionID: overrides.sessionID ?? newText(),
     query: overrides.query ?? {},
-    originalUrl: overrides.originalUrl ?? `${BffPaths.callback}?${new URLSearchParams({ state: oidcFakes.oauthState }).toString()}`,
+    originalUrl: overrides.originalUrl ?? `${BFF_PATHS.callback}?${new URLSearchParams({ state: oidcFakes.oauthState }).toString()}`,
   } as unknown as Request;
 }
 
@@ -182,9 +182,9 @@ describe('requireCsrf', () => {
   });
 });
 
-describe(BffPaths.login, () => {
+describe(BFF_PATHS.login, () => {
   function handler() {
-    const fns = handlersRegisteredFor(BffRoutes.login);
+    const fns = handlersRegisteredFor(BFF_ROUTES.login);
     return fns[fns.length - 1] as (req: Request, res: Response) => Promise<void>;
   }
 
@@ -209,13 +209,13 @@ describe(BffPaths.login, () => {
     await handler()(req, res as unknown as Response);
 
     expect(res.status).toHaveBeenCalledWith(HttpStatusCode.InternalServerError);
-    expect(res.json).toHaveBeenCalledWith({ error: BffErrors.loginFailed });
+    expect(res.json).toHaveBeenCalledWith({ error: BFF_ERRORS.loginFailed });
   });
 });
 
-describe(BffPaths.callback, () => {
+describe(BFF_PATHS.callback, () => {
   function handler() {
-    const fns = handlersRegisteredFor(BffRoutes.callback);
+    const fns = handlersRegisteredFor(BFF_ROUTES.callback);
     return fns[fns.length - 1] as (req: Request, res: Response) => Promise<void>;
   }
 
@@ -226,7 +226,7 @@ describe(BffPaths.callback, () => {
     await handler()(req, res as unknown as Response);
 
     expect(res.status).toHaveBeenCalledWith(HttpStatusCode.BadRequest);
-    expect(res.json).toHaveBeenCalledWith({ error: BffErrors.invalidSessionState });
+    expect(res.json).toHaveBeenCalledWith({ error: BFF_ERRORS.invalidSessionState });
   });
 
   it('responds 500 when the ID token has no sub claim', async () => {
@@ -237,14 +237,14 @@ describe(BffPaths.callback, () => {
     await handler()(req, res as unknown as Response);
 
     expect(res.status).toHaveBeenCalledWith(HttpStatusCode.InternalServerError);
-    expect(res.json).toHaveBeenCalledWith({ error: BffErrors.missingSub });
+    expect(res.json).toHaveBeenCalledWith({ error: BFF_ERRORS.missingSub });
   });
 
   it('stores tokens in session and redirects to "/" on success', async () => {
     const tokens = newTokenSet();
     const subject = newText();
-    vi.mocked(authorizationCodeGrant).mockResolvedValueOnce(grantResponse(tokens, { [ClaimTypes.subject]: subject }));
-    vi.mocked(fetchUserInfo).mockResolvedValueOnce(userInfoOf({ [ClaimTypes.subject]: subject, [ClaimTypes.name]: newText() }));
+    vi.mocked(authorizationCodeGrant).mockResolvedValueOnce(grantResponse(tokens, { [CLAIM_TYPES.subject]: subject }));
+    vi.mocked(fetchUserInfo).mockResolvedValueOnce(userInfoOf({ [CLAIM_TYPES.subject]: subject, [CLAIM_TYPES.name]: newText() }));
 
     const req = makeReq({ session: pendingSignIn() });
     const res = makeRes();
@@ -269,7 +269,7 @@ describe(BffPaths.callback, () => {
     await handler()(req, res as unknown as Response);
 
     expect(res.status).toHaveBeenCalledWith(HttpStatusCode.InternalServerError);
-    expect(res.json).toHaveBeenCalledWith({ error: BffErrors.callbackFailed });
+    expect(res.json).toHaveBeenCalledWith({ error: BFF_ERRORS.callbackFailed });
   });
 
   it('flattens array claim values into one entry per element', async () => {
@@ -277,9 +277,9 @@ describe(BffPaths.callback, () => {
     const arrayClaimType = newText();
     const arrayClaimValues = [newText(), newText()];
     vi.mocked(authorizationCodeGrant).mockResolvedValueOnce(
-      grantResponse(newTokenSet(), { [ClaimTypes.subject]: subject, [arrayClaimType]: arrayClaimValues }),
+      grantResponse(newTokenSet(), { [CLAIM_TYPES.subject]: subject, [arrayClaimType]: arrayClaimValues }),
     );
-    vi.mocked(fetchUserInfo).mockResolvedValueOnce(userInfoOf({ [ClaimTypes.subject]: subject }));
+    vi.mocked(fetchUserInfo).mockResolvedValueOnce(userInfoOf({ [CLAIM_TYPES.subject]: subject }));
 
     const req = makeReq({ session: pendingSignIn() });
     const res = makeRes();
@@ -293,11 +293,11 @@ describe(BffPaths.callback, () => {
 
   it('takes churches.mod from the access token, so it does not depend on the profile identity resource', async () => {
     const subject = newText();
-    const accessToken = accessTokenCarrying({ [ClaimTypes.moderator]: MODERATOR_CLAIM_VALUE });
+    const accessToken = accessTokenCarrying({ [CLAIM_TYPES.moderator]: MODERATOR_CLAIM_VALUE });
     vi.mocked(authorizationCodeGrant).mockResolvedValueOnce(
-      grantResponse(newTokenSet(accessToken), { [ClaimTypes.subject]: subject }),
+      grantResponse(newTokenSet(accessToken), { [CLAIM_TYPES.subject]: subject }),
     );
-    vi.mocked(fetchUserInfo).mockResolvedValueOnce(userInfoOf({ [ClaimTypes.subject]: subject }));
+    vi.mocked(fetchUserInfo).mockResolvedValueOnce(userInfoOf({ [CLAIM_TYPES.subject]: subject }));
 
     const req = makeReq({ session: pendingSignIn() });
     const res = makeRes();
@@ -305,20 +305,20 @@ describe(BffPaths.callback, () => {
     await handler()(req, res as unknown as Response);
 
     const session = req.session as unknown as Session;
-    expect(session.claims).toContainEqual({ type: ClaimTypes.moderator, value: MODERATOR_CLAIM_VALUE });
+    expect(session.claims).toContainEqual({ type: CLAIM_TYPES.moderator, value: MODERATOR_CLAIM_VALUE });
   });
 
   it('copies only the allowlisted access-token claims into the session', async () => {
     const subject = newText();
     const unlistedClaimType = newText();
     const accessToken = accessTokenCarrying({
-      [ClaimTypes.moderator]: MODERATOR_CLAIM_VALUE,
+      [CLAIM_TYPES.moderator]: MODERATOR_CLAIM_VALUE,
       [unlistedClaimType]: newText(),
     });
     vi.mocked(authorizationCodeGrant).mockResolvedValueOnce(
-      grantResponse(newTokenSet(accessToken), { [ClaimTypes.subject]: subject }),
+      grantResponse(newTokenSet(accessToken), { [CLAIM_TYPES.subject]: subject }),
     );
-    vi.mocked(fetchUserInfo).mockResolvedValueOnce(userInfoOf({ [ClaimTypes.subject]: subject }));
+    vi.mocked(fetchUserInfo).mockResolvedValueOnce(userInfoOf({ [CLAIM_TYPES.subject]: subject }));
 
     const req = makeReq({ session: pendingSignIn() });
     const res = makeRes();
@@ -333,9 +333,9 @@ describe(BffPaths.callback, () => {
   it('still stores the other claims when the access token is not a decodable JWT', async () => {
     const subject = newText();
     vi.mocked(authorizationCodeGrant).mockResolvedValueOnce(
-      grantResponse(newTokenSet(newText()), { [ClaimTypes.subject]: subject }),
+      grantResponse(newTokenSet(newText()), { [CLAIM_TYPES.subject]: subject }),
     );
-    vi.mocked(fetchUserInfo).mockResolvedValueOnce(userInfoOf({ [ClaimTypes.subject]: subject }));
+    vi.mocked(fetchUserInfo).mockResolvedValueOnce(userInfoOf({ [CLAIM_TYPES.subject]: subject }));
 
     const req = makeReq({ session: pendingSignIn() });
     const res = makeRes();
@@ -343,13 +343,13 @@ describe(BffPaths.callback, () => {
     await handler()(req, res as unknown as Response);
 
     const session = req.session as unknown as Session;
-    expect(session.claims).toContainEqual({ type: ClaimTypes.subject, value: subject });
+    expect(session.claims).toContainEqual({ type: CLAIM_TYPES.subject, value: subject });
   });
 });
 
-describe(BffPaths.user, () => {
+describe(BFF_PATHS.user, () => {
   function handler() {
-    const fns = handlersRegisteredFor(BffRoutes.user);
+    const fns = handlersRegisteredFor(BFF_ROUTES.user);
     return fns[1] as (req: Request, res: Response) => void;
   }
 
@@ -370,8 +370,8 @@ describe(BffPaths.user, () => {
       sessionID: expressSessionId,
       session: {
         claims: [
-          { type: ClaimTypes.subject, value: newText() },
-          { type: ClaimTypes.sid, value: providerSessionId },
+          { type: CLAIM_TYPES.subject, value: newText() },
+          { type: CLAIM_TYPES.sid, value: providerSessionId },
         ],
       },
     });
@@ -381,7 +381,7 @@ describe(BffPaths.user, () => {
 
     expect(res.json).toHaveBeenCalledWith(
       expect.arrayContaining([
-        { type: ClaimTypes.logoutUrl, value: `${BffPaths.logout}?${SID_QUERY_PARAMETER}=${providerSessionId}` },
+        { type: CLAIM_TYPES.logoutUrl, value: `${BFF_PATHS.logout}?${SID_QUERY_PARAMETER}=${providerSessionId}` },
       ]),
     );
     const [emitted] = vi.mocked(res.json).mock.calls[0] as [{ type: string; value: string }[]];
@@ -389,34 +389,34 @@ describe(BffPaths.user, () => {
   });
 
   it('omits the sid parameter entirely when the provider issued no sid claim', () => {
-    const req = makeReq({ session: { claims: [{ type: ClaimTypes.subject, value: newText() }] } });
+    const req = makeReq({ session: { claims: [{ type: CLAIM_TYPES.subject, value: newText() }] } });
     const res = makeRes();
 
     handler()(req, res as unknown as Response);
 
     expect(res.json).toHaveBeenCalledWith(
-      expect.arrayContaining([{ type: ClaimTypes.logoutUrl, value: BffPaths.logout }]),
+      expect.arrayContaining([{ type: CLAIM_TYPES.logoutUrl, value: BFF_PATHS.logout }]),
     );
   });
 });
 
-describe(BffPaths.logout, () => {
+describe(BFF_PATHS.logout, () => {
   function handler() {
-    const fns = handlersRegisteredFor(BffRoutes.logout);
+    const fns = handlersRegisteredFor(BFF_ROUTES.logout);
     return fns[fns.length - 1] as (req: Request, res: Response) => Promise<void>;
   }
 
   it('responds 400 when the sid query parameter is absent and the session carries a sid claim', async () => {
     const req = makeReq({
       query: {},
-      session: { claims: [{ type: ClaimTypes.sid, value: newText() }] },
+      session: { claims: [{ type: CLAIM_TYPES.sid, value: newText() }] },
     });
     const res = makeRes();
 
     await handler()(req, res as unknown as Response);
 
     expect(res.status).toHaveBeenCalledWith(HttpStatusCode.BadRequest);
-    expect(res.json).toHaveBeenCalledWith({ error: BffErrors.invalidSessionIdentifier });
+    expect(res.json).toHaveBeenCalledWith({ error: BFF_ERRORS.invalidSessionIdentifier });
   });
 
   it('responds 400 when sid does not match the provider sid claim', async () => {
@@ -424,14 +424,14 @@ describe(BffPaths.logout, () => {
     const mismatchedSessionId = newText();
     const req = makeReq({
       query: { [SID_QUERY_PARAMETER]: mismatchedSessionId },
-      session: { claims: [{ type: ClaimTypes.sid, value: providerSessionId }] },
+      session: { claims: [{ type: CLAIM_TYPES.sid, value: providerSessionId }] },
     });
     const res = makeRes();
 
     await handler()(req, res as unknown as Response);
 
     expect(res.status).toHaveBeenCalledWith(HttpStatusCode.BadRequest);
-    expect(res.json).toHaveBeenCalledWith({ error: BffErrors.invalidSessionIdentifier });
+    expect(res.json).toHaveBeenCalledWith({ error: BFF_ERRORS.invalidSessionIdentifier });
   });
 
   it('responds 400 when sid carries the express session id rather than the provider sid', async () => {
@@ -439,14 +439,14 @@ describe(BffPaths.logout, () => {
     const req = makeReq({
       sessionID: expressSessionId,
       query: { [SID_QUERY_PARAMETER]: expressSessionId },
-      session: { claims: [{ type: ClaimTypes.sid, value: newText() }] },
+      session: { claims: [{ type: CLAIM_TYPES.sid, value: newText() }] },
     });
     const res = makeRes();
 
     await handler()(req, res as unknown as Response);
 
     expect(res.status).toHaveBeenCalledWith(HttpStatusCode.BadRequest);
-    expect(res.json).toHaveBeenCalledWith({ error: BffErrors.invalidSessionIdentifier });
+    expect(res.json).toHaveBeenCalledWith({ error: BFF_ERRORS.invalidSessionIdentifier });
   });
 
   it('destroys the session and redirects with id_token_hint when an ID token is stored', async () => {
@@ -457,7 +457,7 @@ describe(BffPaths.logout, () => {
 
     const req = makeReq({
       query: { [SID_QUERY_PARAMETER]: providerSessionId },
-      session: { idToken, claims: [{ type: ClaimTypes.sid, value: providerSessionId }] },
+      session: { idToken, claims: [{ type: CLAIM_TYPES.sid, value: providerSessionId }] },
     });
     const res = makeRes();
 
@@ -477,7 +477,7 @@ describe(BffPaths.logout, () => {
 
     const req = makeReq({
       query: { [SID_QUERY_PARAMETER]: providerSessionId },
-      session: { idToken: undefined, claims: [{ type: ClaimTypes.sid, value: providerSessionId }] },
+      session: { idToken: undefined, claims: [{ type: CLAIM_TYPES.sid, value: providerSessionId }] },
     });
     const res = makeRes();
 
@@ -492,7 +492,7 @@ describe(BffPaths.logout, () => {
 
     const req = makeReq({
       query: { [SID_QUERY_PARAMETER]: providerSessionId },
-      session: { idToken: undefined, claims: [{ type: ClaimTypes.sid, value: providerSessionId }] },
+      session: { idToken: undefined, claims: [{ type: CLAIM_TYPES.sid, value: providerSessionId }] },
     });
     const res = makeRes();
 

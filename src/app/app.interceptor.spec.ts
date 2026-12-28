@@ -12,7 +12,7 @@ import {
   CSRF_HEADER_VALUE,
   REQUEST_ID_HEADER,
 } from '../shared/bff-contract';
-import { DirectoryApi } from '../shared/directory-api';
+import { DIRECTORY_API } from '../shared/directory-api';
 import { CHURCHES_URL } from './app-paths';
 
 const RENDERED_ORIGIN = new URL(newHttpsAddress()).origin;
@@ -92,7 +92,7 @@ describe('appInterceptor under SSR', () => {
   afterEach(() => controller.verify());
 
   it('forwards the reader’s cookie to the app’s own origin', () => {
-    const ownOrigin = `${RENDERED_ORIGIN}${DirectoryApi.churches}`;
+    const ownOrigin = `${RENDERED_ORIGIN}${DIRECTORY_API.churches}`;
     http.get(ownOrigin).subscribe();
 
     const req = controller.expectOne(ownOrigin);
@@ -101,7 +101,7 @@ describe('appInterceptor under SSR', () => {
   });
 
   it('withholds the reader’s cookie from any other origin', () => {
-    const elsewhere = `${new URL(newHttpsAddress()).origin}${DirectoryApi.churches}`;
+    const elsewhere = `${new URL(newHttpsAddress()).origin}${DIRECTORY_API.churches}`;
     http.get(elsewhere).subscribe();
 
     const req = controller.expectOne(elsewhere);
@@ -110,7 +110,7 @@ describe('appInterceptor under SSR', () => {
   });
 
   it('withholds the reader’s cookie from a host that merely starts with the rendered origin', () => {
-    const lookalike = `${RENDERED_ORIGIN}.${newHostname()}${DirectoryApi.churches}`;
+    const lookalike = `${RENDERED_ORIGIN}.${newHostname()}${DIRECTORY_API.churches}`;
     http.get(lookalike).subscribe();
 
     const req = controller.expectOne(lookalike);
@@ -127,7 +127,7 @@ describe('appInterceptor under SSR', () => {
   });
 
   it('withholds the cookie from a protocol-relative URL, which is not our origin', () => {
-    const protocolRelative = `//${newHostname()}${DirectoryApi.churches}`;
+    const protocolRelative = `//${newHostname()}${DIRECTORY_API.churches}`;
     http.get(protocolRelative).subscribe();
 
     const req = controller.expectOne(protocolRelative);

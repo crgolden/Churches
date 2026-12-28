@@ -1,6 +1,6 @@
-import { randomInt, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import {
-  BffSettingKeys,
+  BFF_SETTING_KEYS,
   InvalidSettingError,
   PRODUCTION_ENVIRONMENT,
   REQUIRED_PRODUCTION_TEXT_SETTINGS,
@@ -14,13 +14,14 @@ import {
   requiredSetting,
   requiredUrlSetting,
 } from './settings';
+import { newBlankText, newNonPositiveInteger, newPort } from '@crgolden/modules/testing';
 
 function newUrl(): string {
   return `https://${randomUUID()}.example/`;
 }
 
 describe('required settings', () => {
-  const key = BffSettingKeys.SessionSecret;
+  const key = BFF_SETTING_KEYS.SessionSecret;
   let saved: string | undefined;
 
   beforeEach(() => {
@@ -48,13 +49,13 @@ describe('required settings', () => {
   });
 
   it('throws naming the setting when it is whitespace', () => {
-    process.env[key] = ' '.repeat(randomInt(1, 5));
+    process.env[key] = newBlankText();
 
     expect(() => requiredSetting(key)).toThrow(new InvalidSettingError(key));
   });
 
   it('returns a configured integer', () => {
-    const value = randomInt(1, 65536);
+    const value = newPort();
     process.env[key] = String(value);
 
     expect(requiredIntegerSetting(key)).toBe(value);
@@ -67,14 +68,14 @@ describe('required settings', () => {
   });
 
   it('returns a configured positive integer', () => {
-    const value = randomInt(1, 65536);
+    const value = newPort();
     process.env[key] = String(value);
 
     expect(requiredPositiveIntegerSetting(key)).toBe(value);
   });
 
   it('throws naming the setting when an integer that must be positive is not', () => {
-    process.env[key] = String(-randomInt(0, 65536));
+    process.env[key] = String(newNonPositiveInteger());
 
     expect(() => requiredPositiveIntegerSetting(key)).toThrow(new InvalidSettingError(key));
   });
@@ -101,7 +102,7 @@ describe('required settings', () => {
 
 describe('production startup settings check', () => {
   const productionNames = [...REQUIRED_PRODUCTION_URL_SETTINGS, ...REQUIRED_PRODUCTION_TEXT_SETTINGS];
-  const names = [...REQUIRED_URL_SETTINGS, ...REQUIRED_TEXT_SETTINGS, ...productionNames, BffSettingKeys.NodeEnv];
+  const names = [...REQUIRED_URL_SETTINGS, ...REQUIRED_TEXT_SETTINGS, ...productionNames, BFF_SETTING_KEYS.NodeEnv];
   const saved: Record<string, string | undefined> = {};
 
   beforeEach(() => {
@@ -114,7 +115,7 @@ describe('production startup settings check', () => {
     [...REQUIRED_TEXT_SETTINGS, ...REQUIRED_PRODUCTION_TEXT_SETTINGS].forEach(name => {
       process.env[name] = randomUUID();
     });
-    process.env[BffSettingKeys.NodeEnv] = PRODUCTION_ENVIRONMENT;
+    process.env[BFF_SETTING_KEYS.NodeEnv] = PRODUCTION_ENVIRONMENT;
   });
 
   afterEach(() => {
@@ -144,7 +145,7 @@ describe('production startup settings check', () => {
   });
 
   it.each(productionNames)('does not require %s outside production', missing => {
-    process.env[BffSettingKeys.NodeEnv] = randomUUID();
+    process.env[BFF_SETTING_KEYS.NodeEnv] = randomUUID();
     delete process.env[missing];
 
     expect(() => assertRequiredBffSettings()).not.toThrow();
@@ -155,25 +156,25 @@ describe('production environment', () => {
   let saved: string | undefined;
 
   beforeEach(() => {
-    saved = process.env[BffSettingKeys.NodeEnv];
+    saved = process.env[BFF_SETTING_KEYS.NodeEnv];
   });
 
   afterEach(() => {
     if (saved === undefined) {
-      delete process.env[BffSettingKeys.NodeEnv];
+      delete process.env[BFF_SETTING_KEYS.NodeEnv];
     } else {
-      process.env[BffSettingKeys.NodeEnv] = saved;
+      process.env[BFF_SETTING_KEYS.NodeEnv] = saved;
     }
   });
 
   it('is production when NODE_ENV names the production environment', () => {
-    process.env[BffSettingKeys.NodeEnv] = PRODUCTION_ENVIRONMENT;
+    process.env[BFF_SETTING_KEYS.NodeEnv] = PRODUCTION_ENVIRONMENT;
 
     expect(isProductionEnvironment()).toBe(true);
   });
 
   it('is not production for any other NODE_ENV', () => {
-    process.env[BffSettingKeys.NodeEnv] = randomUUID();
+    process.env[BFF_SETTING_KEYS.NodeEnv] = randomUUID();
 
     expect(isProductionEnvironment()).toBe(false);
   });

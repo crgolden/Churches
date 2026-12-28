@@ -13,10 +13,20 @@ import {
 import { EyebrowDirective } from '../../shared/primitives/primitives';
 import { ChurchApiService } from '../../shared/church.service';
 import { MERGE_FIELD, PagedResult, UserCorrection } from '../../shared/models';
-import { RouteDataKeys } from '../../app/app-paths';
-import { AriaRoles } from '../../shared/aria-roles';
+import { ROUTE_DATA_KEYS } from '../../app/app-paths';
+import { ARIA_ROLES } from '../../shared/aria-roles';
 
 export const LOAD_CORRECTIONS_FAILED = 'Failed to load corrections.';
+
+const CORRECTION_APPROVED = 'Correction approved and applied.';
+
+const APPROVE_CORRECTION_FAILED = 'Failed to approve correction.';
+
+const CORRECTION_REJECTED = 'Correction rejected.';
+
+const REJECT_CORRECTION_FAILED = 'Failed to reject correction.';
+
+const TEMPLATE_URL = './moderation.component.html';
 
 @Component({
   selector: 'app-moderation',
@@ -31,11 +41,11 @@ export const LOAD_CORRECTIONS_FAILED = 'Failed to load corrections.';
     PageContainerDirective,
     PageSectionDirective,
   ],
-  templateUrl: './moderation.component.html',
+  templateUrl: TEMPLATE_URL,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ModerationComponent implements OnInit {
-  protected readonly ariaRoles = AriaRoles;
+  protected readonly ariaRoles = ARIA_ROLES;
 
   private readonly api = inject(ChurchApiService);
   private readonly route = inject(ActivatedRoute);
@@ -53,7 +63,7 @@ export class ModerationComponent implements OnInit {
 
   ngOnInit(): void {
     this.route.data.subscribe(data => {
-      const resolved = (data[RouteDataKeys.corrections] ?? null) as PagedResult<UserCorrection> | null;
+      const resolved = (data[ROUTE_DATA_KEYS.corrections] ?? null) as PagedResult<UserCorrection> | null;
       if (resolved === null) {
         this.error.set(LOAD_CORRECTIONS_FAILED);
         return;
@@ -89,13 +99,13 @@ export class ModerationComponent implements OnInit {
     this.notice.set(null);
     this.api.approveCorrection(id, survivingId).subscribe({
       next: () => {
-        this.notice.set('Correction approved and applied.');
+        this.notice.set(CORRECTION_APPROVED);
         this.reloadAfterMutation();
       },
       error: (err: HttpErrorResponse) => this.error.set(
         typeof err.error === 'string' && err.error.trim()
           ? err.error.trim()
-          : 'Failed to approve correction.',
+          : APPROVE_CORRECTION_FAILED,
       ),
     });
   }
@@ -105,10 +115,10 @@ export class ModerationComponent implements OnInit {
     this.notice.set(null);
     this.api.rejectCorrection(id).subscribe({
       next: () => {
-        this.notice.set('Correction rejected.');
+        this.notice.set(CORRECTION_REJECTED);
         this.reloadAfterMutation();
       },
-      error: () => this.error.set('Failed to reject correction.'),
+      error: () => this.error.set(REJECT_CORRECTION_FAILED),
     });
   }
 }

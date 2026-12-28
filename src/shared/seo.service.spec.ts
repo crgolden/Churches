@@ -1,22 +1,25 @@
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { DOCUMENT } from '@angular/common';
-import { newMemberOf, newText, randomIntBetween } from '@crgolden/modules/testing';
+import { newLatitude, newLongitude, newMemberOf, newText, newZipCode } from '@crgolden/modules/testing';
 import { SeoService } from './seo.service';
 import {
   CANONICAL_LINK_SELECTOR,
   HOME_CRUMB,
   JSON_LD_ELEMENT_ID,
   JSON_LD_MIME_TYPE,
-  JsonLdKeys,
-  OgTypes,
-  SchemaProperties,
-  SchemaTypes,
+  JSON_LD_KEYS,
+  OG_TYPES,
+  SCHEMA_PROPERTIES,
+  SCHEMA_TYPES,
   TWITTER_CARD,
 } from './seo-contract';
 import { Church, US_STATES, WORSHIP_STYLES } from './models';
-import { PageTitles, pageTitle } from './page-title';
+import { PAGE_TITLES, pageTitle } from './page-title';
 import { churchUrl } from '../app/app-paths';
+import { UNGEOCODED_COORDINATE } from '../churches/map/coordinates';
+
+const SINGLE_SCRIPT = 1;
 
 type JsonLdNode = Record<string, unknown>;
 
@@ -27,12 +30,12 @@ const CHURCH: Church = {
   id: crypto.randomUUID(),
   canonicalName: `Church ${crypto.randomUUID()}`,
   slug: crypto.randomUUID(),
-  latitude: randomIntBetween(25, 45),
-  longitude: randomIntBetween(-120, -70),
+  latitude: newLatitude(),
+  longitude: newLongitude(),
   street: `${Math.floor(Math.random() * 9000) + 100} Street ${crypto.randomUUID()}`,
   city: `City ${crypto.randomUUID()}`,
   state: STATE.code,
-  zip: String(randomIntBetween(10000, 100000)),
+  zip: newZipCode(),
   phoneNumber: `+1${Math.floor(Math.random() * 9e9) + 1e9}`,
   website: `https://example.invalid/${crypto.randomUUID()}`,
   emailAddress: null,
@@ -65,7 +68,7 @@ describe('SeoService', () => {
   function jsonLdGraph(): JsonLdNode[] {
     const script = doc.getElementById(JSON_LD_ELEMENT_ID);
     const data = JSON.parse(script?.textContent ?? '{}') as Record<string, JsonLdNode[]>;
-    return data[JsonLdKeys.graph];
+    return data[JSON_LD_KEYS.graph];
   }
 
   beforeEach(() => {
@@ -127,7 +130,7 @@ describe('SeoService', () => {
 
     it('sets og:type to website', () => {
       const tag = doc.querySelector('meta[property="og:type"]');
-      expect(tag?.getAttribute('content')).toBe(OgTypes.website);
+      expect(tag?.getAttribute('content')).toBe(OG_TYPES.website);
     });
 
     it('sets twitter:card to summary', () => {
@@ -166,7 +169,7 @@ describe('SeoService', () => {
 
     it('sets og:type to place', () => {
       const tag = doc.querySelector('meta[property="og:type"]');
-      expect(tag?.getAttribute('content')).toBe(OgTypes.place);
+      expect(tag?.getAttribute('content')).toBe(OG_TYPES.place);
     });
 
     it('sets twitter:card to summary', () => {
@@ -182,43 +185,43 @@ describe('SeoService', () => {
 
     it('JSON-LD graph[0] has @type Church and correct name', () => {
       const node = jsonLdGraph()[0];
-      expect(node[JsonLdKeys.type]).toBe(SchemaTypes.church);
+      expect(node[JSON_LD_KEYS.type]).toBe(SCHEMA_TYPES.church);
       expect(node['name']).toBe(CHURCH.canonicalName);
     });
 
     it('JSON-LD Church node includes a PostalAddress', () => {
       const addr = jsonLdGraph()[0]['address'] as Record<string, string>;
-      expect(addr[JsonLdKeys.type]).toBe(SchemaTypes.postalAddress);
-      expect(addr[SchemaProperties.streetAddress]).toBe(CHURCH.street);
+      expect(addr[JSON_LD_KEYS.type]).toBe(SCHEMA_TYPES.postalAddress);
+      expect(addr[SCHEMA_PROPERTIES.streetAddress]).toBe(CHURCH.street);
       expect(addr['addressLocality']).toBe(CHURCH.city);
       expect(addr['addressRegion']).toBe(CHURCH.state);
     });
 
     it('JSON-LD includes GeoCoordinates when lat/lng are non-zero', () => {
-      const geo = jsonLdGraph()[0][SchemaProperties.geo] as JsonLdNode;
-      expect(geo?.[JsonLdKeys.type]).toBe(SchemaTypes.geoCoordinates);
-      expect(geo?.[SchemaProperties.latitude]).toBe(CHURCH.latitude);
+      const geo = jsonLdGraph()[0][SCHEMA_PROPERTIES.geo] as JsonLdNode;
+      expect(geo?.[JSON_LD_KEYS.type]).toBe(SCHEMA_TYPES.geoCoordinates);
+      expect(geo?.[SCHEMA_PROPERTIES.latitude]).toBe(CHURCH.latitude);
     });
 
     it('JSON-LD omits GeoCoordinates when lat/lng are zero', () => {
-      service.setChurchMeta({ ...CHURCH, latitude: 0, longitude: 0 });
-      expect(jsonLdGraph()[0][SchemaProperties.geo]).toBeUndefined();
+      service.setChurchMeta({ ...CHURCH, latitude: UNGEOCODED_COORDINATE, longitude: UNGEOCODED_COORDINATE });
+      expect(jsonLdGraph()[0][SCHEMA_PROPERTIES.geo]).toBeUndefined();
     });
 
     it('JSON-LD includes telephone when present', () => {
-      expect(jsonLdGraph()[0][SchemaProperties.telephone]).toBe(CHURCH.phoneNumber);
+      expect(jsonLdGraph()[0][SCHEMA_PROPERTIES.telephone]).toBe(CHURCH.phoneNumber);
     });
 
     it('JSON-LD includes sameAs when website present', () => {
-      expect(jsonLdGraph()[0][SchemaProperties.sameAs]).toBe(CHURCH.website);
+      expect(jsonLdGraph()[0][SCHEMA_PROPERTIES.sameAs]).toBe(CHURCH.website);
     });
 
     it('JSON-LD graph[1] is a BreadcrumbList from home through the churches list to this church', () => {
       const crumb = jsonLdGraph()[1] as { itemListElement: JsonLdNode[] } & JsonLdNode;
-      expect(crumb[JsonLdKeys.type]).toBe(SchemaTypes.breadcrumbList);
+      expect(crumb[JSON_LD_KEYS.type]).toBe(SCHEMA_TYPES.breadcrumbList);
       expect(crumb.itemListElement.map(item => item['name'])).toEqual([
         HOME_CRUMB,
-        PageTitles.browseChurches,
+        PAGE_TITLES.browseChurches,
         CHURCH.canonicalName,
       ]);
     });
@@ -231,7 +234,7 @@ describe('SeoService', () => {
     it('calling setChurchMeta twice replaces the JSON-LD script (no duplicates)', () => {
       service.setChurchMeta(CHURCH);
       const scripts = doc.querySelectorAll(`#${JSON_LD_ELEMENT_ID}`);
-      expect(scripts).toHaveLength(1);
+      expect(scripts).toHaveLength(SINGLE_SCRIPT);
     });
   });
 

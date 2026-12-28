@@ -4,7 +4,7 @@ export const WWW_AUTHENTICATE_HEADER = 'www-authenticate';
 
 export const CONTENT_TYPE_HEADER = 'Content-Type';
 
-export const HttpMethods = {
+export const HTTP_METHODS = {
   get: 'GET',
   head: 'HEAD',
   post: 'POST',
@@ -13,7 +13,7 @@ export const HttpMethods = {
   delete: 'DELETE',
 } as const;
 
-export const HopByHopHeaders = {
+export const HOP_BY_HOP_HEADERS = {
   host: 'host',
   connection: 'connection',
   keepAlive: 'keep-alive',

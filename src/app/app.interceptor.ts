@@ -3,6 +3,8 @@ import { inject, PLATFORM_ID, REQUEST } from '@angular/core';
 import { isPlatformServer } from '@angular/common';
 import { COOKIE_HEADER, CSRF_HEADER, CSRF_HEADER_VALUE, REQUEST_ID_HEADER } from '../shared/bff-contract';
 
+const PROTOCOL_RELATIVE_PREFIX = '//';
+
 export const appInterceptor: HttpInterceptorFn = (req, next) => {
   let headers = req.headers.set(CSRF_HEADER, CSRF_HEADER_VALUE).set(REQUEST_ID_HEADER, crypto.randomUUID());
   if (isPlatformServer(inject(PLATFORM_ID))) {
@@ -26,5 +28,5 @@ function sameOrigin(requestedUrl: string, renderedUrl: string): boolean {
 }
 
 function isRelative(url: string): boolean {
-  return !url.startsWith('//') && !/^[a-z][a-z0-9+.-]*:/i.test(url);
+  return !url.startsWith(PROTOCOL_RELATIVE_PREFIX) &&!/^[a-z][a-z0-9+.-]*:/i.test(url);
 }

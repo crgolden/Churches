@@ -8,10 +8,10 @@ import { LocatorWaitStates } from '../playwright-constants';
 
 const SEARCH_STATES = US_STATES.map(state => state.code);
 
-const ACTION_WEIGHTS: Readonly<Record<string, number | undefined>> = walkerSettings.actionWeights;
+const ACTION_WEIGHTS = new Map<string, number>(Object.entries(walkerSettings.actionWeights));
 
 function weightOf(actionName: string): number {
-  const weight = ACTION_WEIGHTS[actionName];
+  const weight = ACTION_WEIGHTS.get(actionName);
   if (weight === undefined) {
     throw new Error(`walker-settings.json names no weight for the '${actionName}' action.`);
   }

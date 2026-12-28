@@ -1,6 +1,6 @@
 export const CorrectionStatus = { Pending: 0, Approved: 1, Rejected: 2 } as const;
 
-export const DirectoryLimits = { maxPageSize: 50 } as const;
+export const DirectoryLimits = { minPageSize: 1, maxPageSize: 50 } as const;
 
 export const DirectoryRefusals = {
   mergeSurvivorMissing: 'Choose which church survives the merge.',

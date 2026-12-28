@@ -1,4 +1,4 @@
-export const environment = {
+export const ENVIRONMENT = {
   production: true,
   allowedHosts: ['crgolden.com', '*.crgolden.com', '*.azurewebsites.net'],
   mapTileUrlTemplate: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',

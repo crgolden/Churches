@@ -2,7 +2,7 @@ import {
   discovery,
   type Configuration,
 } from 'openid-client';
-import { BffSettingKeys, requiredSetting, requiredUrlSetting } from './settings';
+import { BFF_SETTING_KEYS, requiredSetting, requiredUrlSetting } from './settings';
 
 let _config: Configuration | null = null;
 
@@ -11,9 +11,9 @@ export async function getOidcConfig(): Promise<Configuration> {
     return _config;
   }
 
-  const authority = requiredUrlSetting(BffSettingKeys.OidcAuthority);
-  const clientId = requiredSetting(BffSettingKeys.ClientId);
-  const clientSecret = requiredSetting(BffSettingKeys.ClientSecret);
+  const authority = requiredUrlSetting(BFF_SETTING_KEYS.OidcAuthority);
+  const clientId = requiredSetting(BFF_SETTING_KEYS.ClientId);
+  const clientSecret = requiredSetting(BFF_SETTING_KEYS.ClientSecret);
 
   _config = await discovery(authority, clientId, clientSecret);
 

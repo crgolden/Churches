@@ -83,19 +83,27 @@ jobs:
             exit 1
           fi
 
-      - name: Upload Playwright HTML report
-        uses: actions/upload-artifact@v7
+      - name: Encrypt the walk's report, results and recordings
         if: always()
-        with:
-          name: synthetic-playwright-report
-          path: playwright-report/
+        env:
+          WALKER_ARTIFACTS_CERTIFICATE: ${{ vars.WALKER_ARTIFACTS_CERTIFICATE }}
+        run: |
+          set -o pipefail
+          results=()
+          for path in playwright-report playwright-results.xml playwright-artifacts; do
+            if [ -e "$path" ]; then results+=("$path"); fi
+          done
+          if [ "${#results[@]}" -eq 0 ]; then
+            echo "::warning::The walk left no report, results or recordings to keep."
+            exit 0
+          fi
+          printf '%s\n' "$WALKER_ARTIFACTS_CERTIFICATE" > "$RUNNER_TEMP/walker-artifacts.pem"
+          tar -czf - "${results[@]}" | openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER -out "$RUNNER_TEMP/walk.tar.gz.cms" "$RUNNER_TEMP/walker-artifacts.pem"
 
-      - name: Upload junit results and artifacts
+      - name: Upload the encrypted walk
         uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: synthetic-playwright-artifacts
-          path: |
-            playwright-results.xml
-            playwright-artifacts/
+          name: synthetic-walk-encrypted
+          path: ${{ runner.temp }}/walk.tar.gz.cms
           if-no-files-found: warn

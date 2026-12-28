@@ -62,7 +62,7 @@
                 id="new-value"
                 #val
                 type="text"
-                [value]="newValue()"
+                [value]="newValue() ?? ''"
                 (input)="newValue.set(val.value)"
                 required
               />

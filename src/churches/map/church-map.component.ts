@@ -17,8 +17,16 @@ import type * as LeafletType from 'leaflet';
 import type { SearchResult } from '../../shared/models';
 import { CHURCH_MAP_ID, CHURCH_MAP_TILES_ID, MARKER_CLICK_EVENT } from './map-ids';
 import { isGeocoded } from './coordinates';
-import { environment } from '../../environments/environment';
-import { AriaRoles } from '../../shared/aria-roles';
+import {
+  COUNTRY_ZOOM,
+  MAP_ELEMENT_REFERENCE,
+  MARKER_ICON_URLS,
+  MARKER_PADDING_PIXELS,
+  TILE_LAYER_OPTIONS,
+  UNITED_STATES_CENTER,
+} from './map-settings';
+import { ENVIRONMENT } from '../../environments/environment';
+import { ARIA_ROLES } from '../../shared/aria-roles';
 
 @Component({
   selector: 'app-church-map',
@@ -27,15 +35,14 @@ import { AriaRoles } from '../../shared/aria-roles';
     <div
       #mapEl
       [id]="mapId"
-      class="leaflet-container"
+      class="leaflet-container isolate h-120 w-full"
       [attr.role]="ariaRoles.region"
-      [attr.aria-label]="'Map of ' + items().length + ' search results'"
-      style="width:100%;height:480px;isolation:isolate"></div>
+      [attr.aria-label]="'Map of ' + items().length + ' search results'"></div>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChurchMapComponent implements AfterViewInit, OnChanges, OnDestroy {
-  protected readonly ariaRoles = AriaRoles;
+  protected readonly ariaRoles = ARIA_ROLES;
   protected readonly mapId = CHURCH_MAP_ID;
 
   private readonly platformId = inject(PLATFORM_ID);
@@ -43,7 +50,7 @@ export class ChurchMapComponent implements AfterViewInit, OnChanges, OnDestroy {
   readonly items = input<SearchResult[]>([]);
   readonly markerClick = output<string>();
 
-  @ViewChild('mapEl') private readonly mapElRef?: ElementRef<HTMLDivElement>;
+  @ViewChild(MAP_ELEMENT_REFERENCE) private readonly mapElRef?: ElementRef<HTMLDivElement>;
   private map: LeafletType.Map | null = null;
   private markers: LeafletType.Marker[] = [];
 
@@ -56,11 +63,8 @@ export class ChurchMapComponent implements AfterViewInit, OnChanges, OnDestroy {
     if (!this.mapElRef) return;
     const L = await this.loadLeaflet();
     this.fixDefaultIcon(L);
-    this.map = L.map(this.mapElRef.nativeElement).setView([39.5, -98.35], 4);
-    const tiles = L.tileLayer(environment.mapTileUrlTemplate, {
-      attribution: '© OpenStreetMap contributors',
-      maxZoom: 18,
-    }).addTo(this.map);
+    this.map = L.map(this.mapElRef.nativeElement).setView(UNITED_STATES_CENTER, COUNTRY_ZOOM);
+    const tiles = L.tileLayer(ENVIRONMENT.mapTileUrlTemplate, TILE_LAYER_OPTIONS).addTo(this.map);
     const tileContainer = tiles.getContainer();
     if (tileContainer) {
       tileContainer.id = CHURCH_MAP_TILES_ID;
@@ -106,17 +110,13 @@ export class ChurchMapComponent implements AfterViewInit, OnChanges, OnDestroy {
     }
     if (this.markers.length > 0) {
       const group = L.featureGroup(this.markers);
-      this.map.fitBounds(group.getBounds(), { padding: [40, 40] });
+      this.map.fitBounds(group.getBounds(), { padding: MARKER_PADDING_PIXELS });
     }
   }
 
   private fixDefaultIcon(L: typeof LeafletType): void {
     const iconProto = L.Icon.Default.prototype as { _getIconUrl?: unknown };
     delete iconProto._getIconUrl;
-    L.Icon.Default.mergeOptions({
-      iconRetinaUrl: 'assets/marker-icon-2x.png',
-      iconUrl: 'assets/marker-icon.png',
-      shadowUrl: 'assets/marker-shadow.png',
-    });
+    L.Icon.Default.mergeOptions(MARKER_ICON_URLS);
   }
 }

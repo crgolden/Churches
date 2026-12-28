@@ -3,14 +3,17 @@ import {
   LARGEST_PERCENT,
   newDisplayName,
   newEmailAddress,
+  newHour,
   newHttpsAddress,
   newId,
+  newLatitude,
   newMemberOf,
+  newMinuteOrSecond,
   newPathSegment,
   newPercent,
   newText,
   newUtcInstant,
-  randomIntBetween,
+  newWesternHemisphereLongitude,
 } from '@crgolden/modules/testing';
 import {
   ControlRoutes,
@@ -24,23 +27,15 @@ import { e2eContract } from './mocks/e2e-contract.js';
 import { MediaTypes } from './media-type-constants.js';
 import { OidcClaimTypes } from './oidc-constants.js';
 import { CHURCHES_URL } from '../src/app/app-paths';
-import { CONTENT_TYPE_HEADER, HttpMethods } from '../src/bff/http-headers';
-import { DEFAULT_PAGE_SIZE, SearchParamNames } from '../src/shared/directory-api';
+import { CONTENT_TYPE_HEADER, HTTP_METHODS } from '../src/bff/http-headers';
+import { DEFAULT_PAGE_SIZE, FIRST_PAGE, SEARCH_PARAM_NAMES } from '../src/shared/directory-api';
 import { DAYS_OF_WEEK, US_STATES, WORSHIP_STYLES } from '../src/shared/models';
-import { BffPaths, ClaimTypes, MODERATOR_CLAIM_VALUE, SID_QUERY_PARAMETER } from '../src/shared/bff-contract';
+import { BFF_PATHS, CLAIM_TYPES, MODERATOR_CLAIM_VALUE, SID_QUERY_PARAMETER } from '../src/shared/bff-contract';
 
 export type { ChurchRecord, CorrectionRecord };
 
-function newLatitude(): number {
-  return randomIntBetween(-89, 90);
-}
-
-function newWesternHemisphereLongitude(): number {
-  return randomIntBetween(-179, 0);
-}
-
 function newStartTime(): string {
-  return `${randomIntBetween(10, 24)}:${randomIntBetween(10, 60)}:${randomIntBetween(10, 60)}`;
+  return `${newHour()}:${newMinuteOrSecond()}:${newMinuteOrSecond()}`;
 }
 
 function newSchedule(churchId: string): ScheduleRecord {
@@ -139,8 +134,8 @@ export function churchesUrl(query: Record<string, string>): string {
 export function firstPageUrl(query: Record<string, string> = {}): string {
   return churchesUrl({
     ...query,
-    [SearchParamNames.page]: String(1),
-    [SearchParamNames.pageSize]: String(DEFAULT_PAGE_SIZE),
+    [SEARCH_PARAM_NAMES.page]: String(FIRST_PAGE),
+    [SEARCH_PARAM_NAMES.pageSize]: String(DEFAULT_PAGE_SIZE),
   });
 }
 
@@ -168,7 +163,7 @@ function mockDirectoryAddress(): string {
 
 async function fetchControl(path: string, body?: unknown): Promise<void> {
   const res = await fetch(`${mockDirectoryAddress()}${path}`, {
-    method: HttpMethods.post,
+    method: HTTP_METHODS.post,
     headers: { [CONTENT_TYPE_HEADER]: MediaTypes.json },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
@@ -185,25 +180,25 @@ interface Claim {
 }
 
 const USER_CLAIMS: Claim[] = [
-  { type: ClaimTypes.subject, value: USER_SUBJECT },
+  { type: CLAIM_TYPES.subject, value: USER_SUBJECT },
   { type: OidcClaimTypes.email, value: USER_EMAIL },
-  { type: ClaimTypes.name, value: USER_EMAIL },
-  { type: ClaimTypes.logoutUrl, value: `${BffPaths.logout}?${SID_QUERY_PARAMETER}=${newText()}` },
+  { type: CLAIM_TYPES.name, value: USER_EMAIL },
+  { type: CLAIM_TYPES.logoutUrl, value: `${BFF_PATHS.logout}?${SID_QUERY_PARAMETER}=${newText()}` },
 ];
 
 const MOD_CLAIMS: Claim[] = [
   ...USER_CLAIMS,
-  { type: ClaimTypes.moderator, value: MODERATOR_CLAIM_VALUE },
+  { type: CLAIM_TYPES.moderator, value: MODERATOR_CLAIM_VALUE },
 ];
 
 export async function signInAsVisitor(page: Page): Promise<void> {
-  await page.route(`**${BffPaths.user}**`, route => route.fulfill({ json: null }));
-  await page.route(`**${BffPaths.login}**`, route => route.fulfill({ body: newText() }));
+  await page.route(`**${BFF_PATHS.user}**`, route => route.fulfill({ json: null }));
+  await page.route(`**${BFF_PATHS.login}**`, route => route.fulfill({ body: newText() }));
 }
 
 async function signInWith(page: Page, claims: Claim[]): Promise<void> {
-  await page.route(`**${BffPaths.user}**`, route => route.fulfill({ json: claims }));
-  await page.route(`**${BffPaths.logout}**`, route => route.fulfill({ body: newText() }));
+  await page.route(`**${BFF_PATHS.user}**`, route => route.fulfill({ json: claims }));
+  await page.route(`**${BFF_PATHS.logout}**`, route => route.fulfill({ body: newText() }));
 }
 
 export async function signInAsMember(page: Page): Promise<void> {

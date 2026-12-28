@@ -5,20 +5,46 @@ import {
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
 import { startOnceRetryingFailures } from '@crgolden/modules/server-startup';
+import { HttpStatusCode } from '@angular/common/http';
 import express, { type Express } from 'express';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { applySession } from './bff/session';
-import { BffSettingKeys, assertRequiredBffSettings, requiredIntegerSetting } from './bff/settings';
+import { BFF_SETTING_KEYS, assertRequiredBffSettings, requiredIntegerSetting } from './bff/settings';
 import { buildBffRouter } from './bff/routes';
 import { BFF_PREFIX } from './shared/bff-contract';
 import { csrfForMutating, directoryProxy } from './bff/proxy';
-import { sitemapIndexHandler, sitemapChunkHandler } from './bff/sitemap';
+import { SITEMAP_FILE_NAMES, sitemapIndexHandler, sitemapChunkHandler } from './bff/sitemap';
+import { DIRECTORY_API_PREFIX } from './shared/directory-api';
 import { HEALTH_PATH, logger, requestLogger } from './telemetry/logging';
 import { nameSpansByRoute } from './telemetry/span-route-name';
-import { environment } from './environments/environment';
+import { ENVIRONMENT } from './environments/environment';
 
-const browserDistFolder = join(import.meta.dirname, '../browser');
+const BROWSER_BUILD_FOLDER = '../browser';
+
+const TRUST_PROXY_SETTING = 'trust proxy';
+
+const TRUSTED_PROXY_HEADERS = [
+  'x-forwarded-for',
+  'x-forwarded-host',
+  'x-forwarded-port',
+  'x-forwarded-proto',
+  'x-forwarded-tlsversion',
+];
+
+const HEALTHY_CONTENT_TYPE = 'text/plain';
+
+const HEALTHY_BODY = 'Healthy';
+
+const SITEMAP_CHUNK_ROUTE = '/sitemaps/:file';
+
+const STATIC_FILE_MAX_AGE = '1y';
+
+const CACHE_CONTROL_HEADER = 'Cache-Control';
+
+const NEVER_STORED = 'no-store';
+
+const browserDistFolder = join(import.meta.dirname, BROWSER_BUILD_FOLDER);
 
 export const STARTUP_FAILED_LOG = '[Server] Startup failed';
 
@@ -27,15 +53,15 @@ async function createApp(): Promise<Express> {
 
   const app = express();
 
-  app.set('trust proxy', 1);
+  app.set(TRUST_PROXY_SETTING, 1);
 
   const angularApp = new AngularNodeAppEngine({
-    allowedHosts: environment.allowedHosts,
-    trustProxyHeaders: ['x-forwarded-for', 'x-forwarded-host', 'x-forwarded-port', 'x-forwarded-proto', 'x-forwarded-tlsversion'],
+    allowedHosts: ENVIRONMENT.allowedHosts,
+    trustProxyHeaders: TRUSTED_PROXY_HEADERS,
   });
 
   app.get(HEALTH_PATH, (_req, res) => {
-    res.type('text/plain').send('Healthy');
+    res.type(HEALTHY_CONTENT_TYPE).send(HEALTHY_BODY);
   });
 
   app.use(nameSpansByRoute);
@@ -46,14 +72,14 @@ async function createApp(): Promise<Express> {
 
   app.use(BFF_PREFIX, buildBffRouter());
 
-  app.use('/directory/api', csrfForMutating, directoryProxy);
+  app.use(DIRECTORY_API_PREFIX, csrfForMutating, directoryProxy);
 
-  app.get('/sitemap-index.xml', sitemapIndexHandler);
-  app.get('/sitemaps/:file', sitemapChunkHandler);
+  app.get(`/${SITEMAP_FILE_NAMES.index}`, sitemapIndexHandler);
+  app.get(SITEMAP_CHUNK_ROUTE, sitemapChunkHandler);
 
   app.use(
     express.static(browserDistFolder, {
-      maxAge: '1y',
+      maxAge: STATIC_FILE_MAX_AGE,
       index: false,
       redirect: false,
     }),
@@ -61,7 +87,7 @@ async function createApp(): Promise<Express> {
 
   app.use((req, res, next) => {
     if (req.session?.claims) {
-      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader(CACHE_CONTROL_HEADER, NEVER_STORED);
     }
 
     angularApp
@@ -80,7 +106,7 @@ const startApp = startOnceRetryingFailures(createApp);
 
 if (isMainModule(import.meta.url) || process.env['pm_id']) {
   const app = await startApp();
-  const port = requiredIntegerSetting(BffSettingKeys.Port);
+  const port = requiredIntegerSetting(BFF_SETTING_KEYS.Port);
   app.listen(port, (error) => {
     if (error) {
       throw error;
@@ -101,7 +127,7 @@ export const reqHandler = createNodeRequestHandler(
           return;
         }
         logger.error({ err: error }, STARTUP_FAILED_LOG);
-        res.statusCode = 500;
+        res.statusCode = HttpStatusCode.InternalServerError;
         res.end();
       }),
 );

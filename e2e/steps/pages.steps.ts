@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { firstPageUrl } from '../test-data.js';
 import { HOME_URL, churchUrl } from '../../src/app/app-paths';
-import { SearchParamNames } from '../../src/shared/directory-api';
+import { SEARCH_PARAM_NAMES } from '../../src/shared/directory-api';
 import { Given, Then, When } from './fixtures.js';
 
 async function waitForHydration(page: Page): Promise<void> {
@@ -9,7 +9,7 @@ async function waitForHydration(page: Page): Promise<void> {
 }
 
 async function openTheResultsAndWaitForHydration(page: Page, name: string): Promise<void> {
-  await page.goto(firstPageUrl({ [SearchParamNames.q]: name }), { waitUntil: 'domcontentloaded' });
+  await page.goto(firstPageUrl({ [SEARCH_PARAM_NAMES.q]: name }), { waitUntil: 'domcontentloaded' });
   await waitForHydration(page);
 }
 

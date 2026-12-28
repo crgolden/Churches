@@ -1,6 +1,6 @@
 export const SITE_NAME = 'Churches';
 
-export const PageTitles = {
+export const PAGE_TITLES = {
   home: 'Find Your Church Home',
   browseChurches: 'Browse Churches',
   findAChurch: 'Find a Church',

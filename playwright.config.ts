@@ -6,10 +6,7 @@ import { CucumberReporterTypes } from './e2e/cucumber-constants';
 import { E2E_CONTRACT_VARIABLE, newE2eContract } from './e2e/mocks/e2e-contract';
 import e2eSettings from './e2e/e2e-settings.json';
 
-const SSR_PORT = e2eSettings.ports.ssr;
-const MOCK_DIR_PORT = e2eSettings.ports.mockDirectory;
-
-process.env[E2E_CONTRACT_VARIABLE] ??= JSON.stringify(newE2eContract(MOCK_DIR_PORT));
+process.env[E2E_CONTRACT_VARIABLE] ??= JSON.stringify(newE2eContract(e2eSettings.ports.mockDirectory));
 
 const walkerBaseUrl = process.env['WalkerBaseUrl']?.replace(/\/$/, '');
 
@@ -30,7 +27,7 @@ export default defineConfig({
   ],
 
   use: {
-    baseURL: `http://localhost:${SSR_PORT}`,
+    baseURL: `http://localhost:${e2eSettings.ports.ssr}`,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
@@ -57,7 +54,7 @@ export default defineConfig({
       retries: 0,
       use: {
         ...devices['Desktop Chrome'],
-        baseURL: walkerBaseUrl ?? `http://localhost:${SSR_PORT}`,
+        baseURL: walkerBaseUrl ?? `http://localhost:${e2eSettings.ports.ssr}`,
         userAgent: `${devices['Desktop Chrome'].userAgent} crgolden-synthetic/1.0`,
       },
     },
@@ -66,17 +63,17 @@ export default defineConfig({
   webServer: walkerBaseUrl ? undefined : [
     {
       command: 'npx tsx e2e/mocks/directory-server.ts',
-      port: MOCK_DIR_PORT,
+      port: e2eSettings.ports.mockDirectory,
       reuseExistingServer: false,
       timeout: 30_000,
     },
     {
       command: 'node --import ./instrumentation.mjs dist/churches.client/server/server.mjs',
-      port: SSR_PORT,
+      port: e2eSettings.ports.ssr,
       env: {
-        PORT: String(SSR_PORT),
-        DirectoryApiAddress: `http://localhost:${MOCK_DIR_PORT}`,
-        SitemapBlobBaseUrl: `http://localhost:${MOCK_DIR_PORT}/`,
+        PORT: String(e2eSettings.ports.ssr),
+        DirectoryApiAddress: `http://localhost:${e2eSettings.ports.mockDirectory}`,
+        SitemapBlobBaseUrl: `http://localhost:${e2eSettings.ports.mockDirectory}/`,
         SessionStore: MEMORY_SESSION_STORE,
         NODE_ENV: 'test',
         ChurchesClientId: newText(),

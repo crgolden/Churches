@@ -3,33 +3,41 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonPrimaryDirective, CardDirective } from '@crgolden/modules/primitives';
 import { ChurchApiService } from '../../shared/church.service';
 import { Church, Denomination, UNKNOWN_WORSHIP_STYLE_LABEL, WORSHIP_STYLES } from '../../shared/models';
-import { RouteDataKeys } from '../../app/app-paths';
+import { ROUTE_DATA_KEYS } from '../../app/app-paths';
 import {
   CORRECTABLE_FIELDS,
   CorrectableField,
-  CorrectableFieldKeys,
+  CORRECTABLE_FIELD_KEYS,
   FieldKind,
-  FieldKinds,
+  FIELD_KINDS,
 } from '../../shared/correctable-fields';
-import { AriaRoles } from '../../shared/aria-roles';
-import { CONTRIBUTE_ERROR_MESSAGES, ContributeError, ContributeErrors } from './contribute-errors';
+import { ARIA_ROLES } from '../../shared/aria-roles';
+import { CONTRIBUTE_ERROR_MESSAGES, ContributeError, CONTRIBUTE_ERRORS } from './contribute-errors';
+
+const CORRECTION_SUBMITTED = 'Your correction has been submitted for review.';
+
+const YES_LABEL = 'Yes';
+
+const NO_LABEL = 'No';
+
+const TEMPLATE_URL = './contribute.component.html';
 
 @Component({
   selector: 'app-contribute',
   imports: [ButtonPrimaryDirective, CardDirective],
-  templateUrl: './contribute.component.html',
+  templateUrl: TEMPLATE_URL,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ContributeComponent implements OnInit {
-  protected readonly ariaRoles = AriaRoles;
+  protected readonly ariaRoles = ARIA_ROLES;
 
   private readonly api = inject(ChurchApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
   public readonly church = signal<Church | null>(null);
-  public readonly field = signal<string>(CorrectableFieldKeys.canonicalName);
-  public readonly newValue = signal('');
+  public readonly field = signal<string>(CORRECTABLE_FIELD_KEYS.canonicalName);
+  public readonly newValue = signal<string | null>(null);
   public readonly submitting = signal(false);
   public readonly submitted = signal(false);
   public readonly error = signal<ContributeError | null>(null);
@@ -41,14 +49,14 @@ export class ContributeComponent implements OnInit {
   });
 
   protected readonly submissionAnnouncement = computed(() =>
-    this.submitted() ? 'Your correction has been submitted for review.' : null,
+    this.submitted() ? CORRECTION_SUBMITTED : null,
   );
 
   protected readonly worshipStyles = WORSHIP_STYLES;
   protected readonly denominations = signal<Denomination[]>([]);
 
   protected readonly kind = computed<FieldKind>(
-    () => CORRECTABLE_FIELDS.find(f => f.key === this.field())?.kind ?? FieldKinds.text,
+    () => CORRECTABLE_FIELDS.find(f => f.key === this.field())?.kind ?? FIELD_KINDS.text,
   );
 
   protected readonly currentValue = computed(() => {
@@ -66,18 +74,18 @@ export class ContributeComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.church.set(this.route.snapshot.data[RouteDataKeys.church] as Church);
-    this.denominations.set((this.route.snapshot.data[RouteDataKeys.denominations] ?? []) as Denomination[]);
+    this.church.set(this.route.snapshot.data[ROUTE_DATA_KEYS.church] as Church);
+    this.denominations.set((this.route.snapshot.data[ROUTE_DATA_KEYS.denominations] ?? []) as Denomination[]);
   }
 
   private describe(current: string | number | boolean): string {
     switch (this.kind()) {
-      case FieldKinds.worshipStyle:
+      case FIELD_KINDS.worshipStyle:
         return WORSHIP_STYLES.find(s => s.value === current)?.label ?? UNKNOWN_WORSHIP_STYLE_LABEL;
-      case FieldKinds.denomination:
+      case FIELD_KINDS.denomination:
         return this.denominations().find(d => d.id === current)?.name ?? String(current);
-      case FieldKinds.boolean:
-        return current === true ? 'Yes' : 'No';
+      case FIELD_KINDS.boolean:
+        return current === true ? YES_LABEL : NO_LABEL;
       default:
         return String(current);
     }
@@ -85,25 +93,26 @@ export class ContributeComponent implements OnInit {
 
   public onFieldChange(field: string): void {
     this.field.set(field);
-    this.newValue.set('');
+    this.newValue.set(null);
     this.error.set(null);
   }
 
   public submit(): void {
     const c = this.church();
-    if (!c || !this.field() || !this.newValue().trim()) return;
+    const typed = this.newValue()?.trim();
+    if (!c || !this.field() || !typed) return;
     const fieldKey = this.field() as CorrectableField;
     const current = c[fieldKey];
     const oldValue = current != null ? String(current) : null;
-    if (this.newValue().trim() === oldValue) {
-      this.error.set(ContributeErrors.alreadyHasValue);
+    if (typed === oldValue) {
+      this.error.set(CONTRIBUTE_ERRORS.alreadyHasValue);
       return;
     }
     this.submitting.set(true);
     this.error.set(null);
-    this.api.submitCorrection(c.id, this.field(), oldValue, this.newValue().trim()).subscribe({
+    this.api.submitCorrection(c.id, this.field(), oldValue, typed).subscribe({
       next: () => { this.submitted.set(true); this.submitting.set(false); },
-      error: () => { this.error.set(ContributeErrors.submitFailed); this.submitting.set(false); },
+      error: () => { this.error.set(CONTRIBUTE_ERRORS.submitFailed); this.submitting.set(false); },
     });
   }
 }

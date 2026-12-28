@@ -1,6 +1,6 @@
 import { ɵresolveComponentResources as resolveComponentResources } from '@angular/core';
 
-const componentResources: Record<string, string> = import.meta.glob<string>('./**/*.{html,css}', {
+const COMPONENT_RESOURCES: Record<string, string> = import.meta.glob<string>('./**/*.{html,css}', {
   query: '?raw',
   import: 'default',
   eager: true,
@@ -18,7 +18,7 @@ function indexByFileName(resources: Record<string, string>): Map<string, string>
   return byFileName;
 }
 
-const resourceByFileName = indexByFileName(componentResources);
+const resourceByFileName = indexByFileName(COMPONENT_RESOURCES);
 
 const resourceResolver = (url: string): Promise<{ text(): Promise<string> }> => {
   const filename = url.split('/').pop() ?? url;

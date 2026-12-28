@@ -2,10 +2,10 @@ import type { ChurchRecord, CorrectionRecord } from '../test-data.js';
 
 export class ScenarioContext {
   readonly scriptErrors: string[] = [];
-  readonly directoryRequests: string[] = [];
+  directoryRequests: string[] = [];
 
   forgetDirectoryRequests(): void {
-    this.directoryRequests.splice(0);
+    this.directoryRequests = [];
   }
   private churchValue: ChurchRecord | null = null;
   private neighboursValue: readonly ChurchRecord[] = [];

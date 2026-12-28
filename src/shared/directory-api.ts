@@ -1,10 +1,12 @@
 export const DIRECTORY_API_PREFIX = '/directory/api';
 
+export const FIRST_PAGE = 1;
+
 export const DEFAULT_PAGE_SIZE = 20;
 
 const CHURCHES_ROUTE = '/churches';
 
-export const DirectoryRoutes = {
+export const DIRECTORY_ROUTES = {
   denominations: '/denominations',
   churches: CHURCHES_ROUTE,
   search: '/search',
@@ -14,10 +16,13 @@ export const DirectoryRoutes = {
   campuses: '/campuses',
   approve: '/approve',
   reject: '/reject',
-  church: (slugOrId: string): string => `${CHURCHES_ROUTE}/${slugOrId}`,
 } as const;
 
-export const SearchParamNames = {
+export function churchRoute(slugOrId: string): string {
+  return `${CHURCHES_ROUTE}/${slugOrId}`;
+}
+
+export const SEARCH_PARAM_NAMES = {
   q: 'q',
   lat: 'lat',
   lng: 'lng',
@@ -36,23 +41,23 @@ export const SearchParamNames = {
   survivingId: 'survivingId',
 } as const;
 
-export const DirectoryApi = {
-  denominations: `${DIRECTORY_API_PREFIX}${DirectoryRoutes.denominations}`,
-  churches: `${DIRECTORY_API_PREFIX}${DirectoryRoutes.churches}`,
-  search: `${DIRECTORY_API_PREFIX}${DirectoryRoutes.search}`,
-  corrections: `${DIRECTORY_API_PREFIX}${DirectoryRoutes.corrections}`,
-  church: (slugOrId: string): string => `${DIRECTORY_API_PREFIX}${DirectoryRoutes.church(slugOrId)}`,
+export const DIRECTORY_API = {
+  denominations: `${DIRECTORY_API_PREFIX}${DIRECTORY_ROUTES.denominations}`,
+  churches: `${DIRECTORY_API_PREFIX}${DIRECTORY_ROUTES.churches}`,
+  search: `${DIRECTORY_API_PREFIX}${DIRECTORY_ROUTES.search}`,
+  corrections: `${DIRECTORY_API_PREFIX}${DIRECTORY_ROUTES.corrections}`,
+  church: (slugOrId: string): string => `${DIRECTORY_API_PREFIX}${churchRoute(slugOrId)}`,
   approveCorrection: (id: string): string =>
-    `${DIRECTORY_API_PREFIX}${DirectoryRoutes.corrections}/${id}${DirectoryRoutes.approve}`,
+    `${DIRECTORY_API_PREFIX}${DIRECTORY_ROUTES.corrections}/${id}${DIRECTORY_ROUTES.approve}`,
   rejectCorrection: (id: string): string =>
-    `${DIRECTORY_API_PREFIX}${DirectoryRoutes.corrections}/${id}${DirectoryRoutes.reject}`,
+    `${DIRECTORY_API_PREFIX}${DIRECTORY_ROUTES.corrections}/${id}${DIRECTORY_ROUTES.reject}`,
   churchSchedules: (churchId: string): string =>
-    `${DIRECTORY_API_PREFIX}${DirectoryRoutes.churches}/${churchId}${DirectoryRoutes.schedules}`,
-  schedule: (id: string): string => `${DIRECTORY_API_PREFIX}${DirectoryRoutes.schedules}/${id}`,
+    `${DIRECTORY_API_PREFIX}${DIRECTORY_ROUTES.churches}/${churchId}${DIRECTORY_ROUTES.schedules}`,
+  schedule: (id: string): string => `${DIRECTORY_API_PREFIX}${DIRECTORY_ROUTES.schedules}/${id}`,
   churchMinistries: (churchId: string): string =>
-    `${DIRECTORY_API_PREFIX}${DirectoryRoutes.churches}/${churchId}${DirectoryRoutes.ministries}`,
-  ministry: (id: string): string => `${DIRECTORY_API_PREFIX}${DirectoryRoutes.ministries}/${id}`,
+    `${DIRECTORY_API_PREFIX}${DIRECTORY_ROUTES.churches}/${churchId}${DIRECTORY_ROUTES.ministries}`,
+  ministry: (id: string): string => `${DIRECTORY_API_PREFIX}${DIRECTORY_ROUTES.ministries}/${id}`,
   churchCampuses: (churchId: string): string =>
-    `${DIRECTORY_API_PREFIX}${DirectoryRoutes.churches}/${churchId}${DirectoryRoutes.campuses}`,
-  campus: (id: string): string => `${DIRECTORY_API_PREFIX}${DirectoryRoutes.campuses}/${id}`,
+    `${DIRECTORY_API_PREFIX}${DIRECTORY_ROUTES.churches}/${churchId}${DIRECTORY_ROUTES.campuses}`,
+  campus: (id: string): string => `${DIRECTORY_API_PREFIX}${DIRECTORY_ROUTES.campuses}/${id}`,
 } as const;

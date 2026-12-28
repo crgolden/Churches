@@ -1,6 +1,6 @@
 export const MEMORY_SESSION_STORE = 'memory';
 
-export const BffSettingKeys = {
+export const BFF_SETTING_KEYS = {
   NodeEnv: 'NODE_ENV',
   WebsiteSiteName: 'WEBSITE_SITE_NAME',
   Port: 'PORT',
@@ -25,18 +25,20 @@ export const BffSettingKeys = {
   AlloyEndpoint: 'AlloyEndpoint',
 } as const;
 
-export type BffSettingKey = (typeof BffSettingKeys)[keyof typeof BffSettingKeys];
+export type BffSettingKey = (typeof BFF_SETTING_KEYS)[keyof typeof BFF_SETTING_KEYS];
 
 export const PRODUCTION_ENVIRONMENT = 'production';
 
 export function isProductionEnvironment(): boolean {
-  return process.env[BffSettingKeys.NodeEnv] === PRODUCTION_ENVIRONMENT;
+  return process.env[BFF_SETTING_KEYS.NodeEnv] === PRODUCTION_ENVIRONMENT;
 }
+
+const INVALID_SETTING_ERROR_NAME = 'InvalidSettingError';
 
 export class InvalidSettingError extends Error {
   constructor(readonly setting: BffSettingKey) {
     super(`Invalid '${setting}'.`);
-    this.name = 'InvalidSettingError';
+    this.name = INVALID_SETTING_ERROR_NAME;
   }
 }
 
@@ -77,18 +79,18 @@ export function requiredPositiveIntegerSetting(name: BffSettingKey): number {
 }
 
 export const REQUIRED_URL_SETTINGS = [
-  BffSettingKeys.OidcAuthority,
-  BffSettingKeys.DirectoryApiAddress,
-  BffSettingKeys.SitemapBlobBaseUrl,
+  BFF_SETTING_KEYS.OidcAuthority,
+  BFF_SETTING_KEYS.DirectoryApiAddress,
+  BFF_SETTING_KEYS.SitemapBlobBaseUrl,
 ] as const;
 
-export const REQUIRED_TEXT_SETTINGS = [BffSettingKeys.ClientId, BffSettingKeys.ClientSecret] as const;
+export const REQUIRED_TEXT_SETTINGS = [BFF_SETTING_KEYS.ClientId, BFF_SETTING_KEYS.ClientSecret] as const;
 
-export const REQUIRED_PRODUCTION_URL_SETTINGS = [BffSettingKeys.AlloyEndpoint, BffSettingKeys.ElasticsearchNode] as const;
+export const REQUIRED_PRODUCTION_URL_SETTINGS = [BFF_SETTING_KEYS.AlloyEndpoint, BFF_SETTING_KEYS.ElasticsearchNode] as const;
 
 export const REQUIRED_PRODUCTION_TEXT_SETTINGS = [
-  BffSettingKeys.ElasticsearchUsername,
-  BffSettingKeys.ElasticsearchPassword,
+  BFF_SETTING_KEYS.ElasticsearchUsername,
+  BFF_SETTING_KEYS.ElasticsearchPassword,
 ] as const;
 
 export function assertRequiredBffSettings(): void {
