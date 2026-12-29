@@ -17,6 +17,7 @@ import { csrfForMutating, directoryProxy } from './bff/proxy';
 import { SITEMAP_FILE_NAMES, sitemapIndexHandler, sitemapChunkHandler } from './bff/sitemap';
 import { DIRECTORY_API_PREFIX } from './shared/directory-api';
 import { HEALTH_PATH, logger, requestLogger } from './telemetry/logging';
+import { nameCaller } from './telemetry/caller-trace';
 import { nameSpansByRoute } from './telemetry/span-route-name';
 import { ENVIRONMENT } from './environments/environment';
 
@@ -69,6 +70,8 @@ async function createApp(): Promise<Express> {
   app.use(requestLogger);
 
   const sessionReady = applySession(app);
+
+  app.use(nameCaller);
 
   app.use(BFF_PREFIX, buildBffRouter());
 

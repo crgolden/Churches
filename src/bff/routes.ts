@@ -20,6 +20,7 @@ import {
   SID_QUERY_PARAMETER,
 } from '../shared/bff-contract';
 import { SESSION_DESTROY_FAILED, SESSION_SAVE_FAILED, sessionError } from './session-errors';
+import { regenerateSession } from './regenerate-session';
 import { tokenExpiryFrom } from './token-lifetime';
 
 const SCOPES = 'offline_access openid profile email directory';
@@ -208,14 +209,13 @@ export function buildBffRouter(): Router {
         }
       }
 
+      await regenerateSession(req);
+
       req.session.accessToken = tokens.access_token;
       req.session.refreshToken = tokens.refresh_token;
       req.session.idToken = tokens.id_token;
       req.session.tokenExpiresAt = tokenExpiryFrom(tokens.expires_in);
       req.session.claims = claims;
-
-      delete req.session.pkceCodeVerifier;
-      delete req.session.oauthState;
       await saveSession(req);
 
       res.redirect('/');

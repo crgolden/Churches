@@ -43,7 +43,7 @@ graph TB
 | `src/admin/moderation/` | The moderation queue and its resolver |
 | `src/auth/` | `AuthService` (the client-side session signals), `authGuard`, `modGuard`, and the startup session fetch with its server-side gate |
 | `src/shared/` | The Directory client (`church.service.ts`, `directory-api.ts`, `models.ts`), `seo.service.ts`, `NotFoundComponent`, and this app's directives in `primitives/` |
-| `src/telemetry/` | `pino` logging and the route-named spans |
+| `src/telemetry/` | `pino` logging, the route-named spans, and the signed-in user on each span |
 | `src/environments/` | Per-configuration values: the allowed hosts and the map tile URL |
 | `src/testing/` | Unit-test helpers |
 | `instrumentation.mjs` | OpenTelemetry, loaded before the app with `--import` |
@@ -68,7 +68,8 @@ flowchart TD
     C --- CY["yes"] --> C1["200 'Healthy'<br/>(before logging — keeps logs clean)"]
     C --- CN["no"] --> D["requestLogger (pino)"]
     D --> E["applySession<br/>(connect-redis, or in-memory when SessionStore=memory)"]
-    E --> F{"/bff/* ?"}
+    E --> E1["nameCaller"]
+    E1 --> F{"/bff/* ?"}
     F --- FY["yes"] --> F1["BFF router<br/>login / callback / user / logout"]
     F --- FN["no"] --> G{"/directory/api/** ?"}
     G --- GY["yes"] --> H["csrfForMutating<br/>(X-CSRF: 1 on POST/PUT/PATCH/DELETE)"]
@@ -110,6 +111,8 @@ sequenceDiagram
 ```
 
 - The session cookie is `sameSite: 'lax'` — `Strict` breaks the OIDC callback (the redirect back from the provider is a cross-site navigation, so a Strict cookie wouldn't be sent and the callback couldn't find the session's PKCE verifier). `secure` in production.
+- Signing in always starts a new session id, so a cookie planted beforehand is worth nothing (`src/bff/regenerate-session.ts`).
+- Each signed-in request's span names the user (`enduser.id`) and a SHA-256 hash of the session id (`session.hash`), so one session used from two places can be followed without the trace holding anything that signs in.
 - Sessions live in Redis via `connect-redis` unless `SessionStore=memory` selects `express-session`'s built-in `MemoryStore`, whose sessions don't survive a restart. **Nothing falls back silently**: without `SessionStore=memory`, a missing `RedisHost` or a missing or non-integer `RedisPort` throws at startup, and so does a missing `SessionSecret` (`src/bff/settings.ts`), so the process never runs on an in-memory store or a per-process secret by accident. `NODE_ENV` has no say in which store is chosen. It governs only whether the Redis socket uses TLS, and it makes `applySession` warn when `SessionStore=memory` is set in production.
 - `/bff/user` returns the session's claims (requires the `X-CSRF` header) and appends a `bff:logout_url` claim carrying the session ID. A visitor with no session gets `200` with a `null` body: a non-2xx would put a line in the browser console that no script can suppress. The body must be `null` and never `[]`, because `AuthService` reads a non-null body as signed in, and `null` keeps "no session" distinct from "a session with no claims". This is the shape of Duende BFF's `AnonymousSessionResponse.Response200` option. `src/bff/routes.spec.ts` pins the exact body. `/bff/logout` verifies that sid matches the live session before doing RP-initiated logout at the provider. `/bff/login` and `/bff/callback` are browser-navigation redirects, not XHR/fetch calls, so they're exempt from the `X-CSRF` check — PKCE plus the `state` parameter protect them instead; `/bff/logout`'s CSRF protection is the server-issued `sid` query parameter rather than the header.
 - Known quirk: `/bff/login` accepts but ignores the `returnUrl` query parameter that `authGuard` appends — after login you land on the app root, not the page that triggered the redirect.

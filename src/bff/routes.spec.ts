@@ -84,6 +84,7 @@ interface Session {
   claims?: { type: string; value: string }[];
   save: ReturnType<typeof vi.fn>;
   destroy: ReturnType<typeof vi.fn>;
+  regenerate?: ReturnType<typeof vi.fn>;
 }
 
 interface TokenSet {
@@ -130,14 +131,20 @@ function makeReq(overrides: {
   originalUrl?: string;
   sessionID?: string;
 } = {}): Request {
-  return {
+  const req = {
     headers: { host: newHostname(), ...(overrides.headers ?? {}) },
     protocol: newText(),
     session: makeSession(overrides.session),
     sessionID: overrides.sessionID ?? newText(),
     query: overrides.query ?? {},
     originalUrl: overrides.originalUrl ?? `${BFF_PATHS.callback}?${new URLSearchParams({ state: oidcFakes.oauthState }).toString()}`,
-  } as unknown as Request;
+  };
+  req.session.regenerate = vi.fn((cb: (err: unknown) => void) => {
+    req.session = makeSession();
+    req.sessionID = newText();
+    cb(null);
+  });
+  return req as unknown as Request;
 }
 
 function makeRes() {
@@ -259,6 +266,22 @@ describe(BFF_PATHS.callback, () => {
     expect(session.oauthState).toBeUndefined();
     expect(session.save).toHaveBeenCalledOnce();
     expect(res.redirect).toHaveBeenCalledWith('/');
+  });
+
+  it('signs in under a new session id, so a cookie planted before sign-in is worth nothing', async () => {
+    const tokens = newTokenSet();
+    const subject = newText();
+    vi.mocked(authorizationCodeGrant).mockResolvedValueOnce(grantResponse(tokens, { [CLAIM_TYPES.subject]: subject }));
+    vi.mocked(fetchUserInfo).mockResolvedValueOnce(userInfoOf({ [CLAIM_TYPES.subject]: subject }));
+    const plantedSessionId = newText();
+    const req = makeReq({ sessionID: plantedSessionId, session: pendingSignIn() });
+    const plantedSession = req.session as unknown as Session;
+
+    await handler()(req, makeRes() as unknown as Response);
+
+    expect(req.sessionID).not.toBe(plantedSessionId);
+    expect(plantedSession.accessToken).toBeUndefined();
+    expect((req.session as unknown as Session).accessToken).toBe(tokens.accessToken);
   });
 
   it('responds 500 when authorizationCodeGrant throws', async () => {
