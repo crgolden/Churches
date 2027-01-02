@@ -83,7 +83,7 @@
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-import-x": "4.20.4",
     "eslint-plugin-sonarjs": "4.2.3",
-    "eslint-plugin-unicorn": "80.0.0",
+    "eslint-plugin-unicorn": "81.0.2",
     "jsdom": "^31.3.0",
     "playwright-bdd": "^9.2.1",
     "prettier": "^3.10.3",
